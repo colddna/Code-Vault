@@ -26,3 +26,7 @@ test-results/
 *.log
 .DS_Store
 Thumbs.db
+
+# Postman app workspace sync (may hold saved tokens)
+/postman/
+/.postman/
