@@ -8,5 +8,11 @@
   "workspaces": [
     "shared",
     "api"
-  ]
+  ],
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  },
+  "scripts": {
+    "build:shared": "npm run build -w shared"
+  }
 }
