@@ -16,12 +16,14 @@ export function QueryProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
   const who = session.mode === "user" ? `user:${session.user.id}` : session.mode;
 
-  // Only on a change of person: never on the first render, so the first queries aren't thrown away.
-  const previous = useRef(who);
+  // Only when one known person changes to another (log in, log out, guest). Never while the
+  // session is first being read ("loading" → you): the first requests are already on their way
+  // then, and emptying the cache under them would leave every page stuck on "Loading…".
+  const previous = useRef<string | null>(null);
   useEffect(() => {
-    if (previous.current === who) return;
+    if (who === "loading") return;
+    if (previous.current !== null && previous.current !== who) client.clear();
     previous.current = who;
-    client.clear();
   }, [who, client]);
 
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;

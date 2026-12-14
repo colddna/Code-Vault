@@ -8,6 +8,7 @@ import { AddTopic } from "./AddTopic";
 import { WeatherBadge } from "../weather/WeatherBadge";
 import { Avatar } from "../profile/Avatar";
 import { useSession } from "@/lib/session";
+import { useTopics } from "@/lib/vault";
 
 type Props = {
   /** Small screens only: whether the slide-in panel is showing. */
@@ -19,11 +20,12 @@ type Props = {
 /**
  * The sidebar: search at the top, then the topics, then weather and the user.
  * Never unmounts, so the search text and open topics survive page changes.
- * Coming: useTopics() for the topic list.
  */
 export function KnowledgePanel({ onNavigate }: Props) {
   const { session, logout } = useSession();
   const name = session.mode === "user" ? session.user.name : "Guest";
+  const canEdit = session.mode === "user";
+  const topics = useTopics();
   const [query, setQuery] = useState("");
   // Open topics: ids of the topics whose entries are showing.
   const [expanded, setExpanded] = useState<string[]>([]);
@@ -41,8 +43,27 @@ export function KnowledgePanel({ onNavigate }: Props) {
         <SearchResults query={query.trim()} />
       ) : (
         <>
-          <TopicItem topicId="example" name="EXAMPLE TOPIC" open={expanded.includes("example")} onToggle={() => toggle("example")} />
-          <AddTopic />
+          {topics.isPending && <p>Loading topics…</p>}
+          {topics.isError && (
+            <p role="alert">
+              {topics.error.message}{" "}
+              <button type="button" onClick={() => topics.refetch()}>
+                Retry
+              </button>
+            </p>
+          )}
+          <ul>
+            {topics.data?.map((t) => (
+              <TopicItem
+                key={t._id}
+                topic={t}
+                open={expanded.includes(t._id)}
+                onToggle={() => toggle(t._id)}
+                canEdit={canEdit}
+              />
+            ))}
+          </ul>
+          {canEdit && <AddTopic />}
         </>
       )}
       <WeatherBadge />

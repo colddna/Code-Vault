@@ -1,21 +1,104 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { LIMITS, topicUpdateSchema, type Topic } from "@code-vault/shared";
+import { entryCount, useTopicActions } from "@/lib/vault";
 
-/**
- * The topic's name and description, with Rename and Delete for users.
- * Coming: useUpdateTopic() · useDeleteTopic()
- */
-export function TopicHeader({ topicId }: { topicId: string }) {
+/** The topic's name and description, with + Add entry, Rename and Delete for logged-in users. */
+export function TopicHeader({ topic, canEdit }: { topic: Topic; canEdit: boolean }) {
+  const { update, remove } = useTopicActions();
+  const router = useRouter();
   const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(topic.name);
+  const [description, setDescription] = useState(topic.description);
+  const [formError, setFormError] = useState("");
+
+  function startEditing() {
+    setName(topic.name);
+    setDescription(topic.description);
+    setFormError("");
+    update.reset();
+    setEditing(true);
+  }
+
+  function save(e: FormEvent) {
+    e.preventDefault();
+    setFormError("");
+    // The same rules as the API, so the messages match.
+    const checked = topicUpdateSchema.safeParse({ name, description });
+    if (!checked.success) {
+      setFormError(checked.error.issues[0]?.message ?? "Check the topic");
+      return;
+    }
+    update.mutate({ id: topic._id, ...checked.data }, { onSuccess: () => setEditing(false) });
+  }
+
+  function deleteTopic() {
+    const warning =
+      topic.entryCount > 0
+        ? `Delete "${topic.name}" and its ${entryCount(topic.entryCount)}? This can't be undone.`
+        : `Delete "${topic.name}"?`;
+    if (!window.confirm(warning)) return;
+    remove.mutate(topic._id, { onSuccess: () => router.push("/") });
+  }
+
+  if (editing) {
+    const error = formError || update.error?.message;
+    return (
+      <form className="shell" onSubmit={save} noValidate>
+        <p>
+          <label>
+            Topic name{" "}
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={LIMITS.topic.nameMax} autoFocus />
+          </label>
+        </p>
+        <p>
+          <label>
+            Description{" "}
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              maxLength={LIMITS.topic.descriptionMax}
+              rows={2}
+              placeholder="What this topic covers (optional)"
+            />
+          </label>
+        </p>
+        {error && <p role="alert">{error}</p>}
+        <p>
+          <button type="submit" disabled={update.isPending}>
+            {update.isPending ? "Saving…" : "Save"}
+          </button>{" "}
+          <button type="button" onClick={() => setEditing(false)}>
+            Cancel
+          </button>
+        </p>
+      </form>
+    );
+  }
+
   return (
-    <div className="shell">
-      <strong>TopicHeader</strong> <code>components/topics/TopicHeader.tsx</code> · topic {topicId}
+    <header className="shell">
       <p>
-        <button type="button" onClick={() => setEditing((e) => !e)}>{editing ? "Cancel" : "Rename"}</button>{" "}
-        <Link href={`/entries/new?topic=${topicId}`}>+ Add entry</Link>
+        <Link href="/">Library</Link> / Topic
       </p>
-    </div>
+      <h1>{topic.name}</h1>
+      {topic.description && <p>{topic.description}</p>}
+      <p>{entryCount(topic.entryCount)}</p>
+      {remove.error && <p role="alert">{remove.error.message}</p>}
+      {canEdit && (
+        <p>
+          <Link href={`/entries/new?topic=${topic._id}`}>+ Add entry</Link>{" "}
+          <button type="button" onClick={startEditing}>
+            Rename
+          </button>{" "}
+          <button type="button" onClick={deleteTopic} disabled={remove.isPending}>
+            {remove.isPending ? "Deleting…" : "Delete topic"}
+          </button>
+        </p>
+      )}
+    </header>
   );
 }
