@@ -8,7 +8,7 @@ const ID = '66f1aaaaaaaaaaaaaaaaaaaa';
 type Method = 'get' | 'post' | 'put' | 'delete';
 
 // Every endpoint in docs/api-design.md (besides GET / and /api/health), and whether it needs a login.
-// Auth is built (tests in auth.test.ts and requireAuth.test.ts); the others are still stubs.
+// Built so far: auth (auth.test.ts, requireAuth.test.ts) and topics (topics.test.ts). The rest are stubs.
 const ROUTES: [Method, string, boolean][] = [
   ['post', '/api/auth/signup', false],
   ['post', '/api/auth/login', false],
