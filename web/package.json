@@ -1,0 +1,28 @@
+{
+  "name": "@code-vault/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Next.js website for Code Vault.",
+  "scripts": {
+    "predev": "npm run build --workspace=@code-vault/shared",
+    "dev": "next dev",
+    "prebuild": "npm run build --workspace=@code-vault/shared",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@code-vault/shared": "^0.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "typescript": "^5"
+  }
+}

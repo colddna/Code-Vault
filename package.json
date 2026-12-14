@@ -7,12 +7,16 @@
   },
   "workspaces": [
     "shared",
-    "api"
+    "api",
+    "web"
   ],
   "devDependencies": {
     "typescript": "^5.9.3"
   },
   "scripts": {
-    "build:shared": "npm run build -w shared"
+    "build:shared": "npm run build -w shared",
+    "dev:api": "npm run dev -w api",
+    "dev:web": "npm run dev -w web",
+    "test": "npm test -w api"
   }
 }
