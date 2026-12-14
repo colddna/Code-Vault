@@ -37,7 +37,7 @@ describe('login and signup: 5 a minute per IP', () => {
   it('a right password is limited too, so guessing can not slip through on the 6th try', async () => {
     const { user } = await signUp(app, 'Sam'); // 1 signup, not a login
     await statuses(5, () => wrongLogin());
-    const res = await request(app).post('/api/auth/login').send({ email: user.email, password: 'correct-horse-battery' });
+    const res = await request(app).post('/api/auth/login').send({ email: user.email, password: 'password123' });
     expect(res.status).toBe(429);
   });
 
