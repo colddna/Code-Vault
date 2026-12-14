@@ -4,18 +4,15 @@ import { Entry, Topic } from '../models/index.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { isValidId } from '../lib/ids.js';
 import { validate } from '../lib/validate.js';
-import { CARD_FIELDS, toCard, toEntry, type SavedEntry } from '../lib/entryJson.js';
+import { toEntry, type SavedEntry } from '../lib/entryJson.js';
 import { searchEntries } from '../lib/searchEntries.js';
+import { getEntry, listEntries } from '../lib/vaultReads.js';
+import { send } from '../lib/send.js';
 
 // /api/entries: see docs/api-design.md, "Entries". Every route needs a login and only ever
 // touches the caller's own entries: the owner always comes from the token, never the body.
 export const entriesRouter = Router();
 entriesRouter.use(requireAuth);
-
-/** One topic's entries, at most. */
-const TOPIC_LIMIT = 100;
-/** The Library's "recently updated" list. */
-const RECENT_LIMIT = 12;
 
 const NO_TOPIC = 'That topic does not exist';
 
@@ -53,39 +50,18 @@ async function findOwnEntry(req: Request, res: Response): Promise<EntryDocument 
 
 // GET /api/entries?topic=<id>: one topic's entries; without ?topic, the most recently updated.
 entriesRouter.get('/', async (req, res) => {
-  const filter: Record<string, unknown> = { userId: req.user!.id };
-  const { topic } = req.query;
-  if (topic !== undefined) {
-    if (!isValidId(topic)) {
-      res.status(400).json({ error: 'Invalid topic id' });
-      return;
-    }
-    filter.topicId = topic;
-  }
-  const entries = await Entry.find(filter)
-    .select(CARD_FIELDS)
-    .sort({ updatedAt: -1 })
-    .limit(topic === undefined ? RECENT_LIMIT : TOPIC_LIMIT)
-    .populate('topicId', 'name')
-    .lean();
-  res.json(entries.map((e) => toCard(e as unknown as SavedEntry)));
+  send(res, await listEntries(req.user!.id, req.query.topic));
 });
 
 // GET /api/entries/search?q=<text>: ranked search across my entries.
 // Registered before /:id, or Express would read "search" as an id.
 entriesRouter.get('/search', async (req, res) => {
-  const found = await searchEntries(req.user!.id, req.query.q);
-  if (!found.ok) {
-    res.status(400).json({ error: found.error });
-    return;
-  }
-  res.json(found.body);
+  send(res, await searchEntries(req.user!.id, req.query.q));
 });
 
 // GET /api/entries/:id: the whole entry.
 entriesRouter.get('/:id', async (req, res) => {
-  const entry = await findOwnEntry(req, res);
-  if (entry) await sendEntry(res, entry);
+  send(res, await getEntry(req.user!.id, req.params.id));
 });
 
 // POST /api/entries: add an entry to one of my topics.

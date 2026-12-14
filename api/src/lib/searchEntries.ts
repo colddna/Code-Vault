@@ -1,15 +1,14 @@
-// Ranked search across one account's entries. Used by GET /api/entries/search now, and by
-// the guest (showcase) search later. It takes the owner first, so a search can never
+// Ranked search across one account's entries. Used by GET /api/entries/search and by
+// the guest (showcase) search. It takes the owner first, so a search can never
 // return someone else's entries.
 import { searchQuerySchema, type SearchResult } from '@code-vault/shared';
 import { Entry } from '../models/index.js';
 import { CARD_FIELDS, toCard, type SavedEntry } from './entryJson.js';
 import { validate } from './validate.js';
+import type { Reply } from './vaultReads.js';
 
 /** The most results one search sends back. */
 const SEARCH_LIMIT = 20;
-
-type Outcome = { ok: true; body: SearchResult } | { ok: false; error: string };
 
 /** Makes the search text safe to use inside a regular expression: "a.b" matches "a.b", not "axb". */
 const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -20,9 +19,9 @@ const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'
  * 2. Text search only matches whole words ("useSta" won't find "useState"), so if it finds
  *    nothing, a plain "contains" search on the title, tags and code, newest change first.
  */
-export async function searchEntries(ownerId: string, rawQuery: unknown): Promise<Outcome> {
+export async function searchEntries(ownerId: string, rawQuery: unknown): Promise<Reply> {
   const input = validate(searchQuerySchema, rawQuery);
-  if (!input.ok) return input;
+  if (!input.ok) return { status: 400, body: { error: input.error } };
   const query = input.data;
 
   const ranked = await Entry.find({ userId: ownerId, $text: { $search: query } }, { score: { $meta: 'textScore' } })
@@ -32,7 +31,8 @@ export async function searchEntries(ownerId: string, rawQuery: unknown): Promise
     .populate('topicId', 'name')
     .lean();
   if (ranked.length > 0) {
-    return { ok: true, body: { query, mode: 'ranked', results: ranked.map((e) => toCard(e as unknown as SavedEntry)) } };
+    const body: SearchResult = { query, mode: 'ranked', results: ranked.map((e) => toCard(e as unknown as SavedEntry)) };
+    return { status: 200, body };
   }
 
   const pattern = new RegExp(escapeRegex(query), 'i');
@@ -42,5 +42,6 @@ export async function searchEntries(ownerId: string, rawQuery: unknown): Promise
     .limit(SEARCH_LIMIT)
     .populate('topicId', 'name')
     .lean();
-  return { ok: true, body: { query, mode: 'partial', results: partial.map((e) => toCard(e as unknown as SavedEntry)) } };
+  const body: SearchResult = { query, mode: 'partial', results: partial.map((e) => toCard(e as unknown as SavedEntry)) };
+  return { status: 200, body };
 }

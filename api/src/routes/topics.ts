@@ -1,10 +1,10 @@
 import { Router, type Request, type Response } from 'express';
-import mongoose from 'mongoose';
-import { topicCreateSchema, topicUpdateSchema, type Topic as TopicJson } from '@code-vault/shared';
+import { topicCreateSchema, topicUpdateSchema } from '@code-vault/shared';
 import { Entry, Topic } from '../models/index.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { isValidId } from '../lib/ids.js';
 import { validate } from '../lib/validate.js';
+import { listTopics, topicToJson } from '../lib/vaultReads.js';
 
 // /api/topics: see docs/api-design.md, "Topics". Every route needs a login, and only ever
 // touches the caller's own topics: the owner always comes from the token, never the body.
@@ -15,20 +15,6 @@ const DUPLICATE_NAME = 'You already have a topic with that name';
 const DUPLICATE_KEY = 11000;
 
 type TopicDocument = InstanceType<typeof Topic>;
-
-/** Exactly the fields in docs/api-design.md, so nothing internal (like __v) is sent. */
-function toJson(topic: TopicDocument, entryCount: number): TopicJson {
-  return {
-    _id: topic._id.toString(),
-    name: topic.name,
-    description: topic.description ?? '',
-    order: topic.order ?? 0,
-    userId: topic.userId.toString(),
-    entryCount,
-    createdAt: topic.createdAt.toISOString(),
-    updatedAt: topic.updatedAt.toISOString(),
-  };
-}
 
 const isDuplicate = (err: unknown) => (err as { code?: number }).code === DUPLICATE_KEY;
 
@@ -50,24 +36,9 @@ async function findOwnTopic(req: Request, res: Response): Promise<TopicDocument 
   return topic;
 }
 
-/** How many entries each of this user's topics holds, by topic id. */
-async function entryCounts(userId: string): Promise<Map<string, number>> {
-  // aggregate() doesn't turn text into an ObjectId the way find() does, so convert it here.
-  const counts = await Entry.aggregate<{ _id: mongoose.Types.ObjectId; count: number }>([
-    { $match: { userId: new mongoose.Types.ObjectId(userId) } },
-    { $group: { _id: '$topicId', count: { $sum: 1 } } },
-  ]);
-  return new Map(counts.map((c) => [c._id.toString(), c.count]));
-}
-
 // GET /api/topics: my topics in sidebar order, each with its entry count.
 topicsRouter.get('/', async (req, res) => {
-  const userId = req.user!.id;
-  const [topics, counts] = await Promise.all([
-    Topic.find({ userId }).sort({ order: 1, createdAt: 1 }),
-    entryCounts(userId),
-  ]);
-  res.json(topics.map((t) => toJson(t, counts.get(t._id.toString()) ?? 0)));
+  res.json(await listTopics(req.user!.id));
 });
 
 // POST /api/topics: add a topic at the bottom of the sidebar.
@@ -81,7 +52,7 @@ topicsRouter.post('/', async (req, res) => {
   const last = await Topic.findOne({ userId }).sort({ order: -1 });
   try {
     const topic = await Topic.create({ ...input.data, order: (last?.order ?? -1) + 1, userId });
-    res.status(201).json(toJson(topic, 0));
+    res.status(201).json(topicToJson(topic, 0));
   } catch (err) {
     // The unique index compares names ignoring case, so "express" clashes with "Express".
     if (isDuplicate(err)) {
@@ -112,7 +83,7 @@ topicsRouter.put('/:id', async (req, res) => {
     throw err;
   }
   const count = await Entry.countDocuments({ topicId: topic._id, userId: req.user!.id });
-  res.json(toJson(topic, count));
+  res.json(topicToJson(topic, count));
 });
 
 // DELETE /api/topics/:id: delete the topic and every entry in it.
