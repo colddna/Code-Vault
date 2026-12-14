@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { LIMITS, topicUpdateSchema, type Topic } from "@code-vault/shared";
 import { entryCount, useTopicActions } from "@/lib/vault";
+import styles from "@/app/page.module.css";
 
 /** The topic's name and description, with + Add entry, Rename and Delete for logged-in users. */
 export function TopicHeader({ topic, canEdit }: { topic: Topic; canEdit: boolean }) {
@@ -47,57 +48,74 @@ export function TopicHeader({ topic, canEdit }: { topic: Topic; canEdit: boolean
   if (editing) {
     const error = formError || update.error?.message;
     return (
-      <form className="shell" onSubmit={save} noValidate>
-        <p>
-          <label>
-            Topic name{" "}
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={LIMITS.topic.nameMax} autoFocus />
+      <header className={styles.header}>
+        <form className={styles.renameForm} onSubmit={save} noValidate>
+          <label className="visually-hidden" htmlFor="topic-name">
+            Topic name
           </label>
-        </p>
-        <p>
-          <label>
-            Description{" "}
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              maxLength={LIMITS.topic.descriptionMax}
-              rows={2}
-              placeholder="What this topic covers (optional)"
-            />
+          <input
+            id="topic-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={LIMITS.topic.nameMax}
+            autoFocus
+          />
+          <label className="visually-hidden" htmlFor="topic-description">
+            Description
           </label>
-        </p>
-        {error && <p role="alert">{error}</p>}
-        <p>
-          <button type="submit" disabled={update.isPending}>
-            {update.isPending ? "Saving…" : "Save"}
-          </button>{" "}
-          <button type="button" onClick={() => setEditing(false)}>
-            Cancel
-          </button>
-        </p>
-      </form>
+          <textarea
+            id="topic-description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            maxLength={LIMITS.topic.descriptionMax}
+            rows={2}
+            placeholder="What this topic covers (optional)"
+          />
+          {error && (
+            <p className={styles.inlineError} role="alert">
+              {error}
+            </p>
+          )}
+          <div className={styles.actions}>
+            <button type="submit" className="btn btn-primary" disabled={update.isPending}>
+              {update.isPending ? "Saving…" : "Save"}
+            </button>
+            <button type="button" className="btn" onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      </header>
     );
   }
 
   return (
-    <header className="shell">
-      <p>
-        <Link href="/">Library</Link> / Topic
-      </p>
-      <h1>{topic.name}</h1>
-      {topic.description && <p>{topic.description}</p>}
-      <p>{entryCount(topic.entryCount)}</p>
-      {remove.error && <p role="alert">{remove.error.message}</p>}
+    <header className={styles.header}>
+      <div>
+        <p className={styles.eyebrow}>
+          <Link href="/">Library</Link> / Topic
+        </p>
+        <h1 className={styles.title}>{topic.name}</h1>
+        {topic.description && <p className={styles.lead}>{topic.description}</p>}
+        <p className={styles.meta}>{entryCount(topic.entryCount)}</p>
+        {remove.error && (
+          <p className={styles.inlineError} role="alert">
+            {remove.error.message}
+          </p>
+        )}
+      </div>
       {canEdit && (
-        <p>
-          <Link href={`/entries/new?topic=${topic._id}`}>+ Add entry</Link>{" "}
-          <button type="button" onClick={startEditing}>
+        <div className={styles.actions}>
+          <Link href={`/entries/new?topic=${topic._id}`} className="btn btn-primary">
+            + Add entry
+          </Link>
+          <button className="btn" onClick={startEditing}>
             Rename
-          </button>{" "}
-          <button type="button" onClick={deleteTopic} disabled={remove.isPending}>
+          </button>
+          <button className="btn btn-danger" onClick={deleteTopic} disabled={remove.isPending}>
             {remove.isPending ? "Deleting…" : "Delete topic"}
           </button>
-        </p>
+        </div>
       )}
     </header>
   );

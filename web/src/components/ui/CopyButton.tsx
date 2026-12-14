@@ -1,10 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import styles from "./ui.module.css";
 
-/** Copies text to the clipboard and says whether it worked. */
+/** A "Copy" button that says "Copied!" (or "Couldn't copy") for a moment after it's clicked. */
 export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+
+  useEffect(() => {
+    if (state === "idle") return;
+    const timer = setTimeout(() => setState("idle"), 1800);
+    return () => clearTimeout(timer);
+  }, [state]);
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
@@ -13,9 +21,10 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
       setState("failed");
     }
   }
+
   return (
-    <button type="button" onClick={copy}>
-      {state === "copied" ? "Copied" : state === "failed" ? "Couldn't copy" : label}
+    <button type="button" className={styles.copy} onClick={copy} aria-live="polite">
+      {state === "copied" ? "Copied!" : state === "failed" ? "Couldn't copy" : label}
     </button>
   );
 }

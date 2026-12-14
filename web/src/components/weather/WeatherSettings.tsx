@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { citySchema, LIMITS } from "@code-vault/shared";
 import { useSession } from "@/lib/session";
 import { placeName, useWeather, useWeatherActions, useWeatherLocation, weatherIcon } from "@/lib/weather";
+import styles from "./Weather.module.css";
 
 /** The Weather section of Settings: today's weather, and the form to choose your city. */
 export function WeatherSettings() {
@@ -20,12 +21,9 @@ export function WeatherSettings() {
 
   if (!canEdit) {
     return (
-      <div className="shell">
-        <h2>Weather</h2>
-        <p>
-          <Link href="/signup">Sign up</Link> to see the weather for your city here and in the sidebar.
-        </p>
-      </div>
+      <p className={styles.muted}>
+        <Link href="/signup">Sign up</Link> to see the weather for your city here and in the sidebar.
+      </p>
     );
   }
 
@@ -51,56 +49,66 @@ export function WeatherSettings() {
   const actionError = formError || setCity.error?.message || clearCity.error?.message;
 
   return (
-    <div className="shell">
-      <h2>Weather</h2>
-      <code>components/weather/WeatherSettings.tsx</code>
-
-      {weather.isPending && saved !== null && <p>Loading the weather…</p>}
+    <>
+      {weather.isPending && saved !== null && <p className={styles.muted}>Loading the weather…</p>}
       {weather.isError && (
-        <p role="alert">
+        <p className={styles.error} role="alert">
           {weather.error.message}{" "}
-          <button type="button" onClick={() => weather.refetch()}>
+          <button type="button" className="btn btn-small" onClick={() => weather.refetch()}>
             Try again
           </button>
         </p>
       )}
-      {saved === null && <p>Choose a city to see its weather here and in the sidebar.</p>}
+      {saved === null && <p className={styles.muted}>Choose a city to see its weather here and in the sidebar.</p>}
       {w && (
-        <p>
-          <span aria-hidden="true">{weatherIcon(w)}</span> <strong>{placeName(w.location)}</strong>: {w.tempF}°F / {w.tempC}°C,{" "}
-          {w.description}, feels like {w.feelsLikeF}°F
-          {w.humidity !== null && <> · {w.humidity}% humidity</>}
-          {w.windMph !== null && <> · wind {w.windMph} mph</>}
-        </p>
+        <div className={styles.now}>
+          <span className={styles.bigIcon} aria-hidden="true">
+            {weatherIcon(w)}
+          </span>
+          <div>
+            <p className={styles.place}>{placeName(w.location)}</p>
+            <p className={styles.temp}>
+              {w.tempF}°F <span className={styles.tempC}>/ {w.tempC}°C</span>
+            </p>
+            <p className={styles.muted}>
+              <span className={styles.capitalize}>{w.description}</span> · feels like {w.feelsLikeF}°F
+              {w.humidity !== null && <> · {w.humidity}% humidity</>}
+              {w.windMph !== null && <> · wind {w.windMph} mph</>}
+            </p>
+          </div>
+        </div>
       )}
       {/* The weather service is down, but the city is still saved: say which one. */}
-      {!w && saved && <p>Your city: {placeName(saved)}</p>}
+      {!w && saved && <p className={styles.muted}>Your city: {placeName(saved)}</p>}
 
-      <form onSubmit={save} noValidate>
-        <p>
-          <label>
-            {saved ? "Change city" : "Your city"}{" "}
-            <input
-              value={city}
-              onChange={(e) => setCityText(e.target.value)}
-              placeholder="e.g. Austin, TX, US"
-              maxLength={LIMITS.cityMax}
-              autoComplete="address-level2"
-            />
-          </label>{" "}
-          <button type="submit" disabled={busy}>
+      <form className={styles.form} onSubmit={save} noValidate>
+        <label htmlFor="weather-city">{saved ? "Change city" : "Your city"}</label>
+        <div className={styles.row}>
+          <input
+            id="weather-city"
+            value={city}
+            onChange={(e) => setCityText(e.target.value)}
+            placeholder="e.g. Austin, TX, US"
+            maxLength={LIMITS.cityMax}
+            autoComplete="address-level2"
+          />
+          <button type="submit" className="btn btn-primary" disabled={busy}>
             {setCity.isPending ? "Saving…" : "Save"}
-          </button>{" "}
+          </button>
           {saved && (
-            <button type="button" onClick={remove} disabled={busy}>
+            <button type="button" className="btn" onClick={remove} disabled={busy}>
               {clearCity.isPending ? "Removing…" : "Remove"}
             </button>
           )}
-        </p>
-        <p>Add the state or country if there&apos;s more than one place with that name.</p>
-        {actionError && <p role="alert">{actionError}</p>}
+        </div>
+        <p className={styles.hint}>Add the state or country if there&apos;s more than one place with that name.</p>
+        {actionError && (
+          <p className={styles.error} role="alert">
+            {actionError}
+          </p>
+        )}
       </form>
-      <p>Weather data from OpenWeather.</p>
-    </div>
+      <p className={styles.credit}>Weather data from OpenWeather.</p>
+    </>
   );
 }

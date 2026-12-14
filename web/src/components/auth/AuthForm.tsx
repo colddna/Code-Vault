@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { LIMITS, loginSchema, signupSchema } from "@code-vault/shared";
 import { useSession } from "@/lib/session";
 import { clearNotice, peekNotice } from "@/lib/sessionStore";
+import styles from "./AuthForm.module.css";
 
 /**
  * The login and sign-up form, plus "Continue as guest".
@@ -53,21 +54,38 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   return (
-    <form className="shell" onSubmit={onSubmit} noValidate>
-      <h1>{isSignup ? "Create your vault" : "Log in"}</h1>
-      <code>components/auth/AuthForm.tsx</code>
-      {notice && <p role="status">{notice}</p>}
-      {isSignup && (
-        <p>
-          <label>
-            Name{" "}
-            <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={LIMITS.user.nameMax} />
-          </label>
+    <div className={styles.card}>
+      <div className={styles.brand}>
+        <span className={styles.mark}>{"</>"}</span>
+        <span>CODE VAULT</span>
+      </div>
+      <h1>{isSignup ? "Create your vault" : "Welcome back"}</h1>
+      <p className={styles.lead}>
+        {isSignup
+          ? "Save the code you learned and the prompts that got you there."
+          : "Log in to add, edit and search your entries."}
+      </p>
+
+      {notice && (
+        <p className={styles.notice} role="status">
+          {notice}
         </p>
       )}
-      <p>
+
+      <form onSubmit={onSubmit} className={styles.form} noValidate>
+        {isSignup && (
+          <label>
+            Name
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="name"
+              maxLength={LIMITS.user.nameMax}
+            />
+          </label>
+        )}
         <label>
-          Email{" "}
+          Email
           <input
             type="email"
             value={email}
@@ -76,34 +94,52 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             maxLength={LIMITS.user.emailMax}
           />
         </label>
-      </p>
-      <p>
         <label>
-          Password{" "}
+          Password
           <input
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={isSignup ? "new-password" : "current-password"}
           />
+          {isSignup && (
+            <span className={styles.hint}>
+              {LIMITS.user.passwordMin} to {LIMITS.user.passwordMaxBytes} characters
+            </span>
+          )}
         </label>
-        {isSignup && <> ({LIMITS.user.passwordMin} to {LIMITS.user.passwordMaxBytes} characters)</>}
-      </p>
-      {error && <p role="alert">{error}</p>}
-      <p>
-        <button type="submit" disabled={busy}>
+
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+
+        <button type="submit" className="btn btn-primary" disabled={busy}>
           {busy ? "Please wait…" : isSignup ? "Sign up" : "Log in"}
-        </button>{" "}
-        <button type="button" onClick={guest}>Continue as guest</button>
-      </p>
-      <p>Guests can browse and search the showcase vault, but can&apos;t add entries.</p>
-      <p>
+        </button>
+      </form>
+
+      <div className={styles.divider}>
+        <span>or</span>
+      </div>
+
+      <button type="button" className="btn" onClick={guest}>
+        Continue as guest
+      </button>
+      <p className={styles.guestNote}>Guests can browse and search the showcase vault, but can&apos;t add entries.</p>
+
+      <p className={styles.switch}>
         {isSignup ? (
-          <>Already have an account? <Link href="/login">Log in</Link></>
+          <>
+            Already have an account? <Link href="/login">Log in</Link>
+          </>
         ) : (
-          <>New here? <Link href="/signup">Create an account</Link></>
+          <>
+            New here? <Link href="/signup">Create an account</Link>
+          </>
         )}
       </p>
-    </form>
+    </div>
   );
 }

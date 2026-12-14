@@ -1,20 +1,32 @@
 import Link from "next/link";
 import type { EntryCard } from "@code-vault/shared";
+import { formatDate } from "@/lib/formatDate";
+import styles from "../ui/ui.module.css";
 
-/** Entry cards: title, topic, language, tags, date and the first lines of the code, each linking to its entry. */
+/** Entry cards: language and topic, title, the first lines of the code, then the date and tags. Each opens its entry. */
 export function EntryGrid({ entries, showTopic = true }: { entries: EntryCard[]; showTopic?: boolean }) {
   return (
-    <ul className="shell">
+    <ul className={styles.grid}>
       {entries.map((e) => (
         <li key={e._id}>
-          <p>
-            <Link href={`/entries/${e._id}`}>
-              <strong>{e.title}</strong>
-            </Link>
-            {showTopic && e.topicId && <> · {e.topicId.name}</>} · {e.language} · {e.date}
-            {e.tags.length > 0 && <> · {e.tags.map((t) => `#${t}`).join(" ")}</>}
-          </p>
-          <pre>{e.preview}</pre>
+          <Link href={`/entries/${e._id}`} className={styles.card}>
+            <span className={styles.cardTop}>
+              <span className={styles.lang}>{e.language}</span>
+              {showTopic && e.topicId && <span className={styles.cardTopic}>{e.topicId.name}</span>}
+            </span>
+            <span className={styles.cardTitle}>{e.title}</span>
+            <code className={styles.preview}>{e.preview}</code>
+            <span className={styles.tags}>
+              <time className={styles.tag} dateTime={e.date.slice(0, 10)}>
+                {formatDate(e.date)}
+              </time>
+              {e.tags.map((t) => (
+                <span key={t} className={styles.tag}>
+                  #{t}
+                </span>
+              ))}
+            </span>
+          </Link>
         </li>
       ))}
     </ul>

@@ -1,6 +1,7 @@
 "use client"; // Error boundaries must be Client Components
 
 import { useEffect } from "react";
+import { StatusBox } from "@/components/ui/StatusBox";
 
 // Something broke while showing a page.
 export default function Error({ error, retry }: { error: unknown; retry: () => void }) {
@@ -9,12 +10,8 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
   }, [error]);
 
   return (
-    <section className="shell" role="alert">
-      <h1>Something went wrong</h1>
-      <code>app/error.tsx</code>
-      <p>
-        <button type="button" onClick={() => retry()}>Try again</button>
-      </p>
-    </section>
+    <StatusBox kind="error" onRetry={() => retry()}>
+      Something went wrong showing this page.
+    </StatusBox>
   );
 }

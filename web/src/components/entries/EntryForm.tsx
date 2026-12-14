@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { entryCreateSchema, LANGUAGES, LIMITS, today, type EntryCreateData } from "@code-vault/shared";
 import { useTopics } from "@/lib/vault";
+import styles from "./EntryForm.module.css";
 
 /** What the form holds while typing: all text, as the inputs give it. */
 export type EntryFormValues = {
@@ -81,29 +82,37 @@ export function EntryForm({ initial, submitLabel, cancelHref, onSubmit, saving, 
   const error = formError || saveError;
 
   return (
-    <form className="shell" onSubmit={submit} noValidate>
-      <p>
+    <form className={styles.form} onSubmit={submit} noValidate>
+      <label className={styles.wide}>
+        <span>
+          Title <span className={styles.req}>*</span>
+        </span>
+        <input
+          value={values.title}
+          onChange={set("title")}
+          maxLength={entry.titleMax}
+          placeholder="e.g. Long press to mark a task done"
+        />
+      </label>
+
+      <label>
+        <span>
+          Topic <span className={styles.req}>*</span>
+        </span>
+        <select value={values.topicId} onChange={set("topicId")}>
+          <option value="">{topics.isPending ? "Loading topics…" : "Choose a topic…"}</option>
+          {topics.data?.map((t) => (
+            <option key={t._id} value={t._id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+        {topics.isError && <span className={styles.hint}>Couldn&apos;t load your topics: {topics.error.message}</span>}
+      </label>
+
+      <div className={styles.row}>
         <label>
-          Title <input value={values.title} onChange={set("title")} maxLength={entry.titleMax} />
-        </label>
-      </p>
-      <p>
-        <label>
-          Topic{" "}
-          <select value={values.topicId} onChange={set("topicId")}>
-            <option value="">{topics.isPending ? "Loading topics…" : "Pick a topic"}</option>
-            {topics.data?.map((t) => (
-              <option key={t._id} value={t._id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {topics.isError && <> Couldn&apos;t load your topics: {topics.error.message}</>}
-      </p>
-      <p>
-        <label>
-          Language{" "}
+          Language
           <select value={values.language} onChange={set("language")}>
             {LANGUAGES.map((l) => (
               <option key={l} value={l}>
@@ -111,52 +120,62 @@ export function EntryForm({ initial, submitLabel, cancelHref, onSubmit, saving, 
               </option>
             ))}
           </select>
-        </label>{" "}
-        <label>
-          Date <input type="date" value={values.date} onChange={set("date")} />
         </label>
-      </p>
-      <p>
         <label>
-          Code{" "}
-          <textarea
-            rows={10}
-            value={values.code}
-            onChange={set("code")}
-            onKeyDown={onCodeKeyDown}
-            onFocus={() => setTabTyping(true)}
-            spellCheck={false}
-            placeholder="Paste the code here"
-          />
+          Date
+          <input type="date" value={values.date} onChange={set("date")} />
         </label>
-        <br />
-        Tab types two spaces in the code box. Press Esc, then Tab, to move on.
-      </p>
-      <p>
-        <label>
-          Prompt{" "}
-          <textarea rows={3} value={values.prompt} onChange={set("prompt")} maxLength={entry.promptMax} placeholder="The prompt you used to get this code" />
-        </label>
-      </p>
-      <p>
-        <label>
-          Notes{" "}
-          <textarea rows={3} value={values.notes} onChange={set("notes")} maxLength={entry.notesMax} placeholder="What you learned" />
-        </label>
-      </p>
-      <p>
-        <label>
-          Tags <input value={values.tags} onChange={set("tags")} placeholder="jwt, express" />
-        </label>{" "}
-        Separated by commas, up to {entry.tagsMax}.
-      </p>
-      {error && <p role="alert">{error}</p>}
-      <p>
-        <button type="submit" disabled={saving}>
+      </div>
+
+      <label className={styles.wide}>
+        <span>
+          Code <span className={styles.req}>*</span>
+        </span>
+        <span className={styles.hint}>Tab types two spaces here. Press Esc, then Tab, to move on.</span>
+        <textarea
+          className={styles.code}
+          value={values.code}
+          onChange={set("code")}
+          onKeyDown={onCodeKeyDown}
+          onFocus={() => setTabTyping(true)}
+          rows={12}
+          spellCheck={false}
+          placeholder="Paste the code here"
+        />
+      </label>
+
+      <label className={styles.wide}>
+        Prompt
+        <span className={styles.hint}>The prompt you used to get this code.</span>
+        <textarea value={values.prompt} onChange={set("prompt")} rows={4} maxLength={entry.promptMax} />
+      </label>
+
+      <label className={styles.wide}>
+        Notes
+        <span className={styles.hint}>What it does and when to use it.</span>
+        <textarea value={values.notes} onChange={set("notes")} rows={4} maxLength={entry.notesMax} />
+      </label>
+
+      <label className={styles.wide}>
+        Tags
+        <span className={styles.hint}>Separate with commas, e.g. auth, jwt, express (up to {entry.tagsMax})</span>
+        <input value={values.tags} onChange={set("tags")} />
+      </label>
+
+      {error && (
+        <p className={`${styles.error} ${styles.wide}`} role="alert">
+          {error}
+        </p>
+      )}
+
+      <div className={`${styles.buttons} ${styles.wide}`}>
+        <button type="submit" className="btn btn-primary" disabled={saving}>
           {saving ? "Saving…" : submitLabel}
-        </button>{" "}
-        <Link href={cancelHref}>Cancel</Link>
-      </p>
+        </button>
+        <Link href={cancelHref} className="btn">
+          Cancel
+        </Link>
+      </div>
     </form>
   );
 }

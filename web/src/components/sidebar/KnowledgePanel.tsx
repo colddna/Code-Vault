@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
+import { LIMITS } from "@code-vault/shared";
 import { SearchResults } from "./SearchResults";
 import { TopicItem } from "./TopicItem";
 import { AddTopic } from "./AddTopic";
@@ -9,7 +10,7 @@ import { WeatherBadge } from "../weather/WeatherBadge";
 import { Avatar } from "../profile/Avatar";
 import { useSession } from "@/lib/session";
 import { useTopics } from "@/lib/vault";
-import { LIMITS } from "@code-vault/shared";
+import styles from "./KnowledgePanel.module.css";
 
 type Props = {
   /** Small screens only: whether the slide-in panel is showing. */
@@ -19,12 +20,12 @@ type Props = {
 };
 
 /**
- * The sidebar: search at the top, then the topics, then weather and the user.
- * Never unmounts, so the search text and open topics survive page changes.
+ * The sidebar (Knowledge Panel): search at the top, then the topics, each opening to show
+ * its entries, then weather and your name. Never unmounts, so the search text and open
+ * topics survive page changes.
  */
-export function KnowledgePanel({ onNavigate }: Props) {
+export function KnowledgePanel({ open, onNavigate }: Props) {
   const { session, logout } = useSession();
-  const name = session.mode === "user" ? session.user.name : "Guest";
   const canEdit = session.mode === "user";
   const topics = useTopics();
   const [query, setQuery] = useState("");
@@ -33,60 +34,96 @@ export function KnowledgePanel({ onNavigate }: Props) {
   const toggle = (id: string) =>
     setExpanded((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
+  // Any link click inside the panel means we're going somewhere: close the drawer on phones.
+  const handleClick = (e: MouseEvent) => {
+    if ((e.target as HTMLElement).closest("a")) onNavigate();
+  };
+
   return (
-    <aside className="shell" onClick={(e) => (e.target as HTMLElement).closest("a") && onNavigate()}>
-      <h2><Link href="/">Code Vault</Link></h2>
-      <code>components/sidebar/KnowledgePanel.tsx</code>
-      <p>
+    <aside className={styles.panel} data-open={open} onClick={handleClick} aria-label="Knowledge Panel">
+      <Link href="/" className={styles.logo}>
+        <span className={styles.logoMark}>{"</>"}</span> CODE VAULT
+      </Link>
+
+      <div className={styles.searchBox}>
+        <label htmlFor="vault-search" className="visually-hidden">
+          Search all entries
+        </label>
         <input
+          id="vault-search"
           type="search"
-          placeholder="Search…"
-          aria-label="Search your entries"
+          placeholder="Search everything…"
           value={query}
-          maxLength={LIMITS.searchMax}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+          maxLength={LIMITS.searchMax}
+          autoComplete="off"
         />
-      </p>
-      {query.trim() ? (
-        <SearchResults query={query.trim()} />
-      ) : (
-        <>
-          {topics.isPending && <p>Loading topics…</p>}
-          {topics.isError && (
-            <p role="alert">
-              {topics.error.message}{" "}
-              <button type="button" onClick={() => topics.refetch()}>
-                Retry
-              </button>
-            </p>
-          )}
-          <ul>
-            {topics.data?.map((t) => (
-              <TopicItem
-                key={t._id}
-                topic={t}
-                open={expanded.includes(t._id)}
-                onToggle={() => toggle(t._id)}
-                canEdit={canEdit}
-              />
-            ))}
-          </ul>
-          {canEdit && <AddTopic />}
-        </>
-      )}
-      <WeatherBadge />
-      <p>
-        <Link href="/settings"><Avatar name={name} size={24} /> {name} · Settings</Link>
-      </p>
-      <p>
-        {session.mode === "user" ? (
-          <button type="button" onClick={logout}>Log out</button>
+      </div>
+
+      <div className={styles.scroll}>
+        {query.trim() ? (
+          <SearchResults query={query.trim()} />
         ) : (
-          // Guests: make an account, or leave guest mode (back to the login page).
-          <><Link href="/signup">Sign up</Link> · <button type="button" onClick={logout}>Leave guest mode</button></>
+          <nav aria-label="Topics">
+            {topics.isPending && <p className={styles.note}>Loading topics…</p>}
+            {topics.isError && (
+              <div className={styles.note} role="alert">
+                <p>{topics.error.message}</p>
+                <button className="btn btn-small" onClick={() => topics.refetch()}>
+                  Retry
+                </button>
+              </div>
+            )}
+            {topics.data?.length === 0 && <p className={styles.note}>No topics yet.</p>}
+            {topics.data && (
+              <ul className={styles.topicList}>
+                {topics.data.map((t) => (
+                  <TopicItem
+                    key={t._id}
+                    topic={t}
+                    open={expanded.includes(t._id)}
+                    onToggle={() => toggle(t._id)}
+                    canEdit={canEdit}
+                  />
+                ))}
+              </ul>
+            )}
+            {canEdit && topics.data && <AddTopic />}
+          </nav>
         )}
-      </p>
+      </div>
+
+      {/* Weather for the city chosen in Settings (logged-in users; empty until a city is set). */}
+      {session.mode === "user" && (
+        <div className={styles.footerWeather}>
+          <WeatherBadge />
+        </div>
+      )}
+      <div className={styles.footer}>
+        {session.mode === "user" ? (
+          <>
+            <Link href="/settings" className={styles.who} title="Settings">
+              <Avatar name={session.user.name} size={24} /> {session.user.name}
+            </Link>
+            <button className={styles.footerButton} onClick={logout}>
+              Log out
+            </button>
+          </>
+        ) : (
+          <>
+            <Link href="/settings" className={styles.who} title="Settings">
+              <span aria-hidden="true">⚙</span> Guest
+            </Link>
+            <Link href="/login" className={styles.footerButton}>
+              Log in
+            </Link>
+            <Link href="/signup" className={styles.footerButton}>
+              Sign up
+            </Link>
+          </>
+        )}
+      </div>
     </aside>
   );
 }

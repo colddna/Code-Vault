@@ -24,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <SessionProvider>
           <QueryProvider>
-            <Suspense fallback={<div className="shell">Loading Code Vault…</div>}>
+            <Suspense fallback={<div className="splash">Loading Code Vault…</div>}>
               <AppShell>{children}</AppShell>
             </Suspense>
           </QueryProvider>

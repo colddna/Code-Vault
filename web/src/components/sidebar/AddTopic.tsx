@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { LIMITS, topicCreateSchema } from "@code-vault/shared";
 import { useTopicActions } from "@/lib/vault";
+import styles from "./KnowledgePanel.module.css";
 
 /** "+ Add topic" at the bottom of the sidebar (logged-in users only). The new topic opens straight away. */
 export function AddTopic() {
@@ -13,7 +14,7 @@ export function AddTopic() {
   const [name, setName] = useState("");
   const [formError, setFormError] = useState("");
 
-  function close() {
+  function cancel() {
     setAdding(false);
     setName("");
     setFormError("");
@@ -23,6 +24,7 @@ export function AddTopic() {
   function save(e: FormEvent) {
     e.preventDefault();
     setFormError("");
+    // The same rules as the API, so the messages match.
     const checked = topicCreateSchema.safeParse({ name });
     if (!checked.success) {
       setFormError(checked.error.issues[0]?.message ?? "Check the name");
@@ -30,7 +32,7 @@ export function AddTopic() {
     }
     create.mutate(checked.data, {
       onSuccess: (topic) => {
-        close();
+        cancel();
         router.push(`/topics/${topic._id}`);
       },
     });
@@ -38,34 +40,40 @@ export function AddTopic() {
 
   if (!adding) {
     return (
-      <p>
-        <button type="button" onClick={() => setAdding(true)}>
-          + Add topic
-        </button>
-      </p>
+      <button className={styles.addTopic} onClick={() => setAdding(true)}>
+        + Add topic
+      </button>
     );
   }
 
   const error = formError || create.error?.message;
   return (
-    <form onSubmit={save} noValidate>
-      <p>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Topic name"
-          aria-label="New topic name"
-          maxLength={LIMITS.topic.nameMax}
-          autoFocus
-        />{" "}
-        <button type="submit" disabled={create.isPending}>
+    <form className={styles.addTopicForm} onSubmit={save} noValidate>
+      <label htmlFor="new-topic" className="visually-hidden">
+        New topic name
+      </label>
+      <input
+        id="new-topic"
+        autoFocus
+        placeholder="e.g. Express & MongoDB"
+        value={name}
+        maxLength={LIMITS.topic.nameMax}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && cancel()}
+      />
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+      <div className={styles.addTopicButtons}>
+        <button type="submit" className="btn btn-primary btn-small" disabled={create.isPending}>
           {create.isPending ? "Adding…" : "Add"}
-        </button>{" "}
-        <button type="button" onClick={close}>
+        </button>
+        <button type="button" className={styles.linkButton} onClick={cancel}>
           Cancel
         </button>
-      </p>
-      {error && <p role="alert">{error}</p>}
+      </div>
     </form>
   );
 }

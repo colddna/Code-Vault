@@ -26,14 +26,21 @@ export default function TopicPage() {
   }
   if (!topic) {
     return (
-      <StatusBox kind="empty" action={<Link href="/">Back to the Library</Link>}>
+      <StatusBox
+        kind="empty"
+        action={
+          <Link href="/" className="btn btn-small">
+            Back to the Library
+          </Link>
+        }
+      >
         That topic doesn&apos;t exist (it may have been deleted).
       </StatusBox>
     );
   }
 
   return (
-    <section>
+    <>
       {/* key: a different topic starts with a fresh header (not mid-rename). */}
       <TopicHeader key={topic._id} topic={topic} canEdit={canEdit} />
       {entries.isPending && <StatusBox kind="loading">Loading entries…</StatusBox>}
@@ -45,12 +52,18 @@ export default function TopicPage() {
       {entries.data?.length === 0 && (
         <StatusBox
           kind="empty"
-          action={canEdit && <Link href={`/entries/new?topic=${topic._id}`}>+ Add the first entry</Link>}
+          action={
+            canEdit && (
+              <Link href={`/entries/new?topic=${topic._id}`} className="btn btn-primary btn-small">
+                + Add the first entry
+              </Link>
+            )
+          }
         >
           No entries in {topic.name} yet.
         </StatusBox>
       )}
       {entries.data && entries.data.length > 0 && <EntryGrid entries={entries.data} showTopic={false} />}
-    </section>
+    </>
   );
 }
