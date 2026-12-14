@@ -1,0 +1,10 @@
+# Store and check out text files with LF line endings on every computer,
+# so Windows and Mac never disagree (and git stops warning about CRLF).
+* text=auto eol=lf
+
+# Never touch binary files.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary

@@ -1,0 +1,7 @@
+{
+  "name": "@code-vault/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Express + MongoDB API for Code Vault.",
+  "type": "module"
+}

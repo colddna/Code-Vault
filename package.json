@@ -1,0 +1,12 @@
+{
+  "name": "code-vault",
+  "private": true,
+  "description": "Save code you got from AI together with the prompt that produced it.",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "shared",
+    "api"
+  ]
+}
