@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Code Vault API",
-    "description": "Every built route of the Code Vault API, with checks for each Day 2 case: tokens from signup and login, CRUD with a valid token, 401 with no token, a second account trying my data, bad input getting 400, and restart persistence.\n\nSet baseUrl (default http://localhost:4000). Run folders 1 to 8 in order, then 9a, restart the API, and 9b.\n\nEvery run uses new email addresses (runId), so it can be run again and again.",
+    "description": "Every built route of the Code Vault API, including the failure cases: tokens from signup and login, CRUD with a valid token, 401 with no token, a second account trying my data, bad input getting 400, restart persistence, search, guest browsing and the login rate limit.\n\nSet baseUrl (default http://localhost:4000). Load the showcase first (npm run seed:showcase -w api). Run folders 1 to 8 in order, then 9a, restart the API, and run 9b, 10 and 11. Run 12 on its own, last.\n\nEvery run signs up new email addresses (runId), so it can be run again: wait a minute between runs, because signup and login allow 5 a minute.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -27,6 +27,10 @@
       "value": ""
     },
     {
+      "key": "fakeToken",
+      "value": "this-is-not-a-real-token"
+    },
+    {
       "key": "tokenA",
       "value": ""
     },
@@ -36,6 +40,10 @@
     },
     {
       "key": "userIdA",
+      "value": ""
+    },
+    {
+      "key": "userIdB",
       "value": ""
     },
     {
@@ -60,6 +68,22 @@
     },
     {
       "key": "entryIdP",
+      "value": ""
+    },
+    {
+      "key": "expoIdB",
+      "value": ""
+    },
+    {
+      "key": "entryIdB",
+      "value": ""
+    },
+    {
+      "key": "showcaseTopicId",
+      "value": ""
+    },
+    {
+      "key": "showcaseEntryId",
       "value": ""
     }
   ],
@@ -136,6 +160,15 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('runId', Date.now().toString(36));"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -190,7 +223,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('tokenB', pm.response.json().token);"
+                  "pm.collectionVariables.set('tokenB', pm.response.json().token);",
+                  "pm.collectionVariables.set('userIdB', pm.response.json().user.id);"
                 ]
               }
             }
@@ -2045,6 +2079,888 @@
                   }
                 }
               ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10. Search my entries",
+      "description": "User B (still logged in) adds an entry, then searches. The database also holds the showcase's JWT entries and other people's entries: only B's own may come back.",
+      "item": [
+        {
+          "name": "B's topics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/topics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "topics"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('expoIdB', pm.response.json()[0]._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B adds an entry to search for",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/entries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "entries"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"JWT login form\",\n  \"code\": \"const [token, setToken] = useState(null);\",\n  \"tags\": [\n    \"auth\"\n  ],\n  \"topicId\": \"{{expoIdB}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('entryIdB', pm.response.json()._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search a whole word: jwt (ranked)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/entries/search?q=jwt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "entries",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "jwt"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('ranked, and only B\\'s own entry', () => {",
+                  "  pm.expect(body).to.include({ query: 'jwt', mode: 'ranked' });",
+                  "  pm.expect(body.results.map((r) => r._id)).to.eql([pm.collectionVariables.get('entryIdB')]);",
+                  "});",
+                  "pm.test('results are cards: a preview, no code', () => {",
+                  "  pm.expect(body.results[0]).to.have.property('preview');",
+                  "  pm.expect(body.results[0]).to.not.have.property('code');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search part of a word: useSta (partial)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/entries/search?q=useSta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "entries",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "useSta"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the contains fallback finds useState', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.mode).to.eql('partial');",
+                  "  pm.expect(body.results.map((r) => r._id)).to.eql([pm.collectionVariables.get('entryIdB')]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search for something that is not there",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/entries/search?q=zzz-nothing-{{runId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "entries",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "zzz-nothing-{{runId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('an empty list, not an error', () => pm.expect(pm.response.json().results).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search with no text",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/entries/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "entries",
+                "search"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Search text is required (?q=...)', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json()).to.eql({ error: \"Search text is required (?q=...)\" });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search with 101 characters",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/entries/search?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "entries",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Search text must be 100 characters or fewer', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json()).to.eql({ error: \"Search text must be 100 characters or fewer\" });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search with no token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/entries/search?q=jwt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "entries",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "jwt"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Authorization header missing', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json()).to.eql({ error: \"Authorization header missing\" });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "11. Guest browsing (no login)",
+      "description": "Read-only routes for \"Continue as guest\". They only ever show the showcase vault. Needs the showcase loaded first: npm run seed:showcase -w api (otherwise every request here is 503 \"Guest browsing is not set up yet\").",
+      "item": [
+        {
+          "name": "Showcase topics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/topics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "public",
+                "topics"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const topics = pm.response.json();",
+                  "pm.test('the showcase topics, none of them B\\'s', () => {",
+                  "  pm.expect(topics).to.not.be.empty;",
+                  "  pm.expect(topics.map((t) => t.userId)).to.not.include(pm.collectionVariables.get('userIdB'));",
+                  "});",
+                  "pm.collectionVariables.set('showcaseTopicId', topics[0]._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "One showcase topic's entries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/entries?topic={{showcaseTopicId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "public",
+                "entries"
+              ],
+              "query": [
+                {
+                  "key": "topic",
+                  "value": "{{showcaseTopicId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const cards = pm.response.json();",
+                  "pm.test('entry cards', () => {",
+                  "  pm.expect(cards).to.not.be.empty;",
+                  "  pm.expect(cards[0]).to.have.property('preview');",
+                  "});",
+                  "pm.collectionVariables.set('showcaseEntryId', cards[0]._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "One showcase entry",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/entries/{{showcaseEntryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "public",
+                "entries",
+                "{{showcaseEntryId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the whole entry, with its code', () => pm.expect(pm.response.json().code).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search the showcase: jwt",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/entries/search?q=jwt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "public",
+                "entries",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "jwt"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('finds showcase entries, never B\\'s \"JWT login form\"', () => {",
+                  "  pm.expect(body.results).to.not.be.empty;",
+                  "  pm.expect(body.results.map((r) => r._id)).to.not.include(pm.collectionVariables.get('entryIdB'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A real user's entry through the guest route",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/entries/{{entryIdB}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "public",
+                "entries",
+                "{{entryIdB}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Entry not found', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json()).to.eql({ error: \"Entry not found\" });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A guest route with a bad topic id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/entries?topic=not-an-id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "public",
+                "entries"
+              ],
+              "query": [
+                {
+                  "key": "topic",
+                  "value": "not-an-id"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Invalid topic id', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json()).to.eql({ error: \"Invalid topic id\" });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A guest tries to add an entry",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/entries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "public",
+                "entries"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"x\",\n  \"code\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not found', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json()).to.eql({ error: \"Not found\" });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "12. Rate limit (run on its own, last)",
+      "description": "Login allows 5 tries a minute per address; the next one gets 429. Run this folder last: afterwards, wait a minute (or restart the API) before running the collection again.",
+      "item": [
+        {
+          "name": "Wrong password, try 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody-{{runId}}@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401, or 429 if this minute\\'s tries are already used', () => pm.expect(pm.response.code).to.be.oneOf([401, 429]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong password, try 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody-{{runId}}@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401, or 429 if this minute\\'s tries are already used', () => pm.expect(pm.response.code).to.be.oneOf([401, 429]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong password, try 3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody-{{runId}}@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401, or 429 if this minute\\'s tries are already used', () => pm.expect(pm.response.code).to.be.oneOf([401, 429]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong password, try 4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody-{{runId}}@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401, or 429 if this minute\\'s tries are already used', () => pm.expect(pm.response.code).to.be.oneOf([401, 429]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong password, try 5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody-{{runId}}@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401, or 429 if this minute\\'s tries are already used', () => pm.expect(pm.response.code).to.be.oneOf([401, 429]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong password, try 6: blocked",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody-{{runId}}@example.com\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('429 Too many attempts. Please wait a minute and try again.', () => {",
+                  "  pm.response.to.have.status(429);",
+                  "  pm.expect(pm.response.json()).to.eql({ error: \"Too many attempts. Please wait a minute and try again.\" });",
+                  "});",
+                  "  pm.test('says when to try again', () => {",
+                  "    pm.expect(pm.response.headers.get('RateLimit-Policy')).to.include('q=5; w=60');",
+                  "    pm.expect(pm.response.headers.get('RateLimit')).to.match(/t=\\d+/);",
+                  "  });"
+                ]
+              }
             }
           ]
         }
