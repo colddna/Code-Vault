@@ -4,12 +4,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { useEntry, useEntryActions } from "@/lib/vault";
+import { useFreshEachVisit } from "@/lib/useFreshEachVisit";
 import { StatusBox } from "@/components/ui/StatusBox";
 import { EntryForm } from "./EntryForm";
 import styles from "@/app/page.module.css";
 
-/** Edits an entry: the same form, filled in. Saving goes back to the entry. */
+/**
+ * Edits an entry: the same form, filled in. Saving goes back to the entry.
+ * Every visit starts from the saved entry, not from unsaved changes left last time.
+ */
 export function EditEntry({ id }: { id: string }) {
+  const visit = useFreshEachVisit();
+  return <EditEntryForm key={`${id}:${visit}`} id={id} />;
+}
+
+function EditEntryForm({ id }: { id: string }) {
   const entry = useEntry(id);
   const { update } = useEntryActions();
   const router = useRouter();

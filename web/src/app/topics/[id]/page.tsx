@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEntries, useTopics, useVaultAccess } from "@/lib/vault";
+import { useFreshEachVisit } from "@/lib/useFreshEachVisit";
 import { TopicHeader } from "@/components/topics/TopicHeader";
 import { EntryGrid } from "@/components/entries/EntryGrid";
 import { StatusBox } from "@/components/ui/StatusBox";
@@ -15,6 +16,7 @@ export default function TopicPage() {
   const topic = topics.data?.find((t) => t._id === id);
   // Only asked for once the topic is known to exist (and to be this person's, or the showcase's).
   const entries = useEntries(id, { enabled: Boolean(topic) });
+  const visit = useFreshEachVisit();
 
   if (topics.isPending) return <StatusBox kind="loading">Loading topic…</StatusBox>;
   if (topics.isError) {
@@ -41,8 +43,8 @@ export default function TopicPage() {
 
   return (
     <>
-      {/* key: a different topic starts with a fresh header (not mid-rename). */}
-      <TopicHeader key={topic._id} topic={topic} canEdit={canEdit} />
+      {/* key: another topic, or coming back to this one, starts with a fresh header (not mid-rename). */}
+      <TopicHeader key={`${topic._id}:${visit}`} topic={topic} canEdit={canEdit} />
       {entries.isPending && <StatusBox kind="loading">Loading entries…</StatusBox>}
       {entries.isError && (
         <StatusBox kind="error" onRetry={() => entries.refetch()}>
