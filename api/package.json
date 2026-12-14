@@ -15,7 +15,9 @@
     "start": "node --env-file-if-exists=.env dist/server.js",
     "pretest": "npm run build --workspace=@code-vault/shared",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "preseed:showcase": "npm run build --workspace=@code-vault/shared",
+    "seed:showcase": "tsx --env-file-if-exists=.env src/scripts/seedShowcase.ts"
   },
   "dependencies": {
     "@code-vault/shared": "^0.0.0",
