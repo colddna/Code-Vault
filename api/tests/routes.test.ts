@@ -8,6 +8,7 @@ const ID = '66f1aaaaaaaaaaaaaaaaaaaa';
 type Method = 'get' | 'post' | 'put' | 'delete';
 
 // Every endpoint in docs/api-design.md (besides GET / and /api/health), and whether it needs a login.
+// Signup and login are built (tests in auth.test.ts); the others are still stubs.
 const ROUTES: [Method, string, boolean][] = [
   ['post', '/api/auth/signup', false],
   ['post', '/api/auth/login', false],
@@ -35,6 +36,9 @@ const ROUTES: [Method, string, boolean][] = [
   ['delete', '/api/profile/avatar', true],
 ];
 
+// Routes that are built: no longer stubs.
+const BUILT = ['/api/auth/signup', '/api/auth/login'];
+
 describe('every designed route exists', () => {
   it('has all 24 routes', () => {
     expect(ROUTES).toHaveLength(24);
@@ -45,7 +49,7 @@ describe('every designed route exists', () => {
     expect(res.status).toBe(401);
   });
 
-  it.each(ROUTES.filter(([, , login]) => !login))('%s %s is a stub (501)', async (method, path) => {
+  it.each(ROUTES.filter(([, path, login]) => !login && !BUILT.includes(path)))('%s %s is a stub (501)', async (method, path) => {
     const res = await request(app)[method](path);
     expect(res.status).toBe(501);
     expect(res.body).toEqual({ error: 'Not implemented yet' });

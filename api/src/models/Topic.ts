@@ -1,6 +1,13 @@
 import mongoose, { type InferSchemaType } from 'mongoose';
 import { LIMITS } from '@code-vault/shared';
 
+/** The topics every new account starts with (created by POST /api/auth/signup). */
+export const STARTER_TOPICS = [
+  { name: 'EXPO', description: 'React Native apps with Expo: screens, gestures, storage, notifications.' },
+  { name: 'ASTRO', description: 'Content sites with Astro: pages, layouts, content collections, islands.' },
+  { name: 'NEXT.JS', description: 'React apps with Next.js: App Router, layouts, dynamic routes.' },
+] as const;
+
 const topicSchema = new mongoose.Schema(
   {
     name: {
