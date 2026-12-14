@@ -1,11 +1,10 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { LIMITS, loginSchema, signupSchema } from '@code-vault/shared';
-import { STARTER_TOPICS, Topic, User } from '../models/index.js';
+import { RevokedToken, STARTER_TOPICS, Topic, User } from '../models/index.js';
 import { publicUser, signToken } from '../auth/tokens.js';
 import { validate } from '../lib/validate.js';
 import { requireAuth } from '../middleware/requireAuth.js';
-import { notImplemented } from './notImplemented.js';
 
 // /api/auth: see docs/api-design.md, "Auth".
 export const authRouter = Router();
@@ -83,4 +82,12 @@ authRouter.post('/login', async (req, res) => {
   res.json({ token: signToken(user), user: publicUser(user) });
 });
 
-authRouter.post('/logout', requireAuth, notImplemented);
+// Ends this session on the server, not only in the browser. A JWT would otherwise keep working
+// until it expires, so a copied token could still be used after logging out.
+authRouter.post('/logout', requireAuth, async (req, res) => {
+  const { jti, expiresAt } = req.user!;
+  // Remembered until the token would have expired anyway; then MongoDB deletes the record (TTL index).
+  // An upsert, so logging out twice with the same token is harmless.
+  await RevokedToken.updateOne({ jti }, { $setOnInsert: { jti, expiresAt } }, { upsert: true });
+  res.json({ message: 'Logged out' });
+});
