@@ -3,8 +3,8 @@
 // Topics and entry lists, for a logged-in user (their own vault) or a guest (the showcase,
 // through the read-only /api/public routes). Every page and the sidebar read them from here,
 // so one change (a new topic, a rename) shows everywhere at once.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Entry, EntryCard, EntryCreateData, Topic, TopicCreateInput, TopicUpdateInput } from "@code-vault/shared";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Entry, EntryCard, EntryCreateData, SearchResult, Topic, TopicCreateInput, TopicUpdateInput } from "@code-vault/shared";
 import { ApiError, apiFetch } from "./api";
 import { useSession } from "./session";
 
@@ -28,6 +28,8 @@ export const vaultKeys = {
   entries: (who: string) => ["entries", who] as const,
   entryList: (who: string, topicId?: string) => ["entries", who, topicId ?? "recent"] as const,
   entry: (who: string, id: string) => ["entry", who, id] as const,
+  /** Under "entries", so adding, editing or deleting an entry refreshes the search results too. */
+  search: (who: string, q: string) => ["entries", who, "search", q] as const,
 };
 
 /** The topics, in sidebar order, each with its entry count. */
@@ -81,6 +83,23 @@ export function useTopicActions() {
   });
 
   return { create, update, remove };
+}
+
+/**
+ * Search the vault (a guest searches the showcase). An empty query asks nothing.
+ * Typing on cancels the search that is now out of date: TanStack Query aborts its request
+ * (through `signal`) once nothing shows it any more. The last results stay on screen
+ * until the new ones arrive, so the list doesn't flash empty between keystrokes.
+ */
+export function useSearch(q: string) {
+  const { ready, who, base, token } = useVaultAccess();
+  return useQuery({
+    queryKey: vaultKeys.search(who, q),
+    enabled: ready && q.length > 0,
+    queryFn: ({ signal }) =>
+      apiFetch<SearchResult>(`${base}/entries/search?q=${encodeURIComponent(q)}`, { token, signal }),
+    placeholderData: keepPreviousData,
+  });
 }
 
 /** One whole entry: the code, prompt and notes. Someone else's entry is a 404, like a missing one. */

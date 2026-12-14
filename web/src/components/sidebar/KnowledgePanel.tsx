@@ -9,6 +9,7 @@ import { WeatherBadge } from "../weather/WeatherBadge";
 import { Avatar } from "../profile/Avatar";
 import { useSession } from "@/lib/session";
 import { useTopics } from "@/lib/vault";
+import { LIMITS } from "@code-vault/shared";
 
 type Props = {
   /** Small screens only: whether the slide-in panel is showing. */
@@ -37,7 +38,15 @@ export function KnowledgePanel({ onNavigate }: Props) {
       <h2><Link href="/">Code Vault</Link></h2>
       <code>components/sidebar/KnowledgePanel.tsx</code>
       <p>
-        <input type="search" placeholder="Search…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input
+          type="search"
+          placeholder="Search…"
+          aria-label="Search your entries"
+          value={query}
+          maxLength={LIMITS.searchMax}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+        />
       </p>
       {query.trim() ? (
         <SearchResults query={query.trim()} />
