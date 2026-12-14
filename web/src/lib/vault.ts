@@ -4,8 +4,8 @@
 // through the read-only /api/public routes). Every page and the sidebar read them from here,
 // so one change (a new topic, a rename) shows everywhere at once.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { EntryCard, Topic, TopicCreateInput, TopicUpdateInput } from "@code-vault/shared";
-import { apiFetch } from "./api";
+import type { Entry, EntryCard, EntryCreateData, Topic, TopicCreateInput, TopicUpdateInput } from "@code-vault/shared";
+import { ApiError, apiFetch } from "./api";
 import { useSession } from "./session";
 
 /**
@@ -27,6 +27,7 @@ export const vaultKeys = {
   /** Every entry list of this person: the recent list and each topic's list. */
   entries: (who: string) => ["entries", who] as const,
   entryList: (who: string, topicId?: string) => ["entries", who, topicId ?? "recent"] as const,
+  entry: (who: string, id: string) => ["entry", who, id] as const,
 };
 
 /** The topics, in sidebar order, each with its entry count. */
@@ -76,6 +77,58 @@ export function useTopicActions() {
     onSuccess: () => {
       void refreshTopics();
       void client.invalidateQueries({ queryKey: vaultKeys.entries(who) });
+    },
+  });
+
+  return { create, update, remove };
+}
+
+/** One whole entry: the code, prompt and notes. Someone else's entry is a 404, like a missing one. */
+export function useEntry(id: string) {
+  const { ready, who, base, token } = useVaultAccess();
+  return useQuery({
+    queryKey: vaultKeys.entry(who, id),
+    enabled: ready,
+    queryFn: ({ signal }) => apiFetch<Entry>(`${base}/entries/${encodeURIComponent(id)}`, { token, signal }),
+    // A missing entry won't appear by asking again.
+    retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2,
+  });
+}
+
+/** Add, edit and delete entries (logged-in users only). Lists and topic counts refresh afterwards. */
+export function useEntryActions() {
+  const { who, token } = useVaultAccess();
+  const client = useQueryClient();
+  // Entry lists, and the topic counts ("EXPO (3)"). Not awaited: the page moves on first.
+  const refreshLists = () => {
+    void client.invalidateQueries({ queryKey: vaultKeys.entries(who) });
+    void client.invalidateQueries({ queryKey: vaultKeys.topics(who) });
+  };
+
+  const create = useMutation({
+    mutationFn: (input: EntryCreateData) => apiFetch<Entry>("/api/entries", { method: "POST", body: input, token }),
+    onSuccess: (entry) => {
+      client.setQueryData(vaultKeys.entry(who, entry._id), entry);
+      refreshLists();
+    },
+  });
+
+  const update = useMutation({
+    mutationFn: ({ id, ...input }: EntryCreateData & { id: string }) =>
+      apiFetch<Entry>(`/api/entries/${id}`, { method: "PUT", body: input, token }),
+    onSuccess: (entry) => {
+      client.setQueryData(vaultKeys.entry(who, entry._id), entry);
+      refreshLists();
+    },
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/entries/${id}`, { method: "DELETE", token }),
+    onSuccess: (_, id) => {
+      // Marked out of date but not asked for again now: the entry page is still showing it
+      // while it moves on. Opening the old address later asks again and gets "doesn't exist".
+      void client.invalidateQueries({ queryKey: vaultKeys.entry(who, id), refetchType: "none" });
+      refreshLists();
     },
   });
 
