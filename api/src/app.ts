@@ -3,6 +3,12 @@ import cors from 'cors';
 import morgan from 'morgan';
 import type { Config } from './config.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
+import { authRouter } from './routes/auth.js';
+import { entriesRouter } from './routes/entries.js';
+import { profileRouter } from './routes/profile.js';
+import { publicRouter } from './routes/public.js';
+import { topicsRouter } from './routes/topics.js';
+import { weatherRouter } from './routes/weather.js';
 
 /**
  * Builds the Express app without connecting to MongoDB or listening on a port,
@@ -34,6 +40,13 @@ export function createApp(config: Pick<Config, 'clientUrls'>) {
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
+
+  app.use('/api/auth', authRouter);
+  app.use('/api/topics', topicsRouter);
+  app.use('/api/entries', entriesRouter);
+  app.use('/api/public', publicRouter);
+  app.use('/api/weather', weatherRouter);
+  app.use('/api/profile', profileRouter);
 
   app.use(notFound);
   app.use(errorHandler);
