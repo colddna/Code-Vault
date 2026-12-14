@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Entry, RevokedToken, Topic, User } from '../src/models/index.js';
 import { clearTestDb, connectTestDb, disconnectTestDb } from './testDb.js';
+import { today } from '../src/lib/today.js';
 
 beforeAll(connectTestDb);
 beforeEach(clearTestDb);
@@ -83,9 +84,9 @@ describe('Entry', () => {
     expect(entry.language).toBe('js');
   });
 
-  it('defaults the date to today, as a calendar day', async () => {
+  it("defaults the date to today in the app's time zone, as a calendar day", async () => {
     const entry = await Entry.create(base());
-    expect(entry.date.toISOString()).toBe(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
+    expect(entry.date.toISOString()).toBe(today().toISOString());
   });
 
   it('keeps a date that was picked', async () => {

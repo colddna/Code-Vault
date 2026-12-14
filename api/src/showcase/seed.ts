@@ -2,17 +2,12 @@
 import crypto from 'node:crypto';
 import { Entry, Topic, User } from '../models/index.js';
 import type { ShowcaseTopic } from './parse.js';
+import { today } from '../lib/today.js';
 
 /** The showcase account's email. ".invalid" can never be a real address. */
 export const SHOWCASE_EMAIL = 'showcase@code-vault.invalid';
 
 export type SeedResult = { userId: string; topics: number; entries: number };
-
-/**
- * Today's calendar date where the seed runs, stored like every entry date: that day at
- * midnight UTC. (Today in UTC can already be tomorrow in the evening in the Americas.)
- */
-export const localToday = (now = new Date()) => new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 
 /**
  * The showcase is its own account, separate from every real user:
@@ -22,7 +17,7 @@ export const localToday = (now = new Date()) => new Date(Date.UTC(now.getFullYea
  *   date of this run.
  * It never touches any other account.
  */
-export async function seedShowcase(topics: ShowcaseTopic[], date = localToday()): Promise<SeedResult> {
+export async function seedShowcase(topics: ShowcaseTopic[], date = today()): Promise<SeedResult> {
   let user = await User.findOne({ email: SHOWCASE_EMAIL });
   if (!user) {
     user = await User.create({

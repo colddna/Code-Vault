@@ -1,10 +1,8 @@
 import mongoose, { type InferSchemaType } from 'mongoose';
 import { LANGUAGES, LIMITS } from '@code-vault/shared';
+import { today } from '../lib/today.js';
 
 const { entry } = LIMITS;
-
-/** Today at midnight UTC: the default for an entry's date (a calendar day, no time). */
-const todayUtc = () => new Date(new Date().toISOString().slice(0, 10));
 
 const entrySchema = new mongoose.Schema(
   {
@@ -52,7 +50,7 @@ const entrySchema = new mongoose.Schema(
     date: {
       type: Date,
       required: [true, 'date is required'],
-      default: todayUtc,
+      default: () => today(),
     },
     topicId: {
       type: mongoose.Schema.Types.ObjectId,

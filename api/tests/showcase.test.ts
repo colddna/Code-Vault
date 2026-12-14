@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { Entry, Topic, User } from '../src/models/index.js';
 import { loadShowcase, parseTopicFile, type ShowcaseTopic } from '../src/showcase/parse.js';
-import { SHOWCASE_EMAIL, localToday, seedShowcase } from '../src/showcase/seed.js';
+import { SHOWCASE_EMAIL, seedShowcase } from '../src/showcase/seed.js';
 import { clearTestDb, connectTestDb, disconnectTestDb } from './testDb.js';
 import { signUp } from './helpers.js';
 
@@ -98,12 +98,6 @@ describe('seedShowcase', () => {
 
     const login = await request(app).post('/api/auth/login').send({ email: SHOWCASE_EMAIL, password: 'anything-at-all' });
     expect(login.status).toBe(401);
-  });
-
-  it('localToday is the calendar date where the seed runs, not in UTC', () => {
-    // 9:30 PM on the 13th, local time, is already the 14th in UTC for anyone west of London.
-    expect(localToday(new Date(2026, 11, 13, 21, 30)).toISOString()).toBe('2026-12-13T00:00:00.000Z');
-    expect(localToday(new Date(2026, 11, 14, 0, 5)).toISOString()).toBe('2026-12-14T00:00:00.000Z');
   });
 
   it("gives every entry the run's date, and lists the file's first entry first", async () => {

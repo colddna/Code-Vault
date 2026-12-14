@@ -1,10 +1,11 @@
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Entry as EntryJson, EntryCard, Topic as TopicJson } from '@code-vault/shared';
 import { createApp } from '../src/app.js';
 import { Entry } from '../src/models/index.js';
 import { clearTestDb, connectTestDb, disconnectTestDb } from './testDb.js';
 import { signUp } from './helpers.js';
+import { today, todayIn } from '../src/lib/today.js';
 
 const app = createApp({ clientUrls: ['http://localhost:3000'] });
 
@@ -65,7 +66,18 @@ describe('POST /api/entries', () => {
     const { auth, expo } = await userWithTopic();
     const res = await create(auth, valid(expo._id));
     expect(res.body).toMatchObject({ language: 'js', prompt: '', notes: '', tags: [] });
-    expect(res.body.date).toBe(new Date().toISOString().slice(0, 10));
+    expect(res.body.date).toBe(today().toISOString().slice(0, 10));
+  });
+
+  it("dates an entry sent without a date by APP_TIME_ZONE's calendar, not UTC's", async () => {
+    // Kiritimati is UTC+14 and Pago Pago UTC-11: for most of every day they're on different dates.
+    const { auth, expo } = await userWithTopic();
+    for (const zone of ['Pacific/Kiritimati', 'Pacific/Pago_Pago']) {
+      vi.stubEnv('APP_TIME_ZONE', zone);
+      const res = await create(auth, valid(expo._id));
+      expect(res.body.date).toBe(todayIn(zone).toISOString().slice(0, 10));
+    }
+    vi.unstubAllEnvs();
   });
 
   it('accepts tags as a list', async () => {
