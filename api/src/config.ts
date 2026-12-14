@@ -8,6 +8,8 @@ export type Config = {
   dbName: string;
   /** Websites allowed to call this API from a browser. */
   clientUrls: string[];
+  /** How many proxies in front of the API to trust for the visitor's address (0: none). */
+  trustProxyHops: number;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -20,5 +22,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .split(',')
       .map((url) => url.trim())
       .filter(Boolean),
+    // On Render a request passes 3 proxies: visitor → Cloudflare → Render's load balancer →
+    // a local proxy → the API. Render sets RENDER=true on its servers. None locally.
+    trustProxyHops: Number(env.TRUST_PROXY_HOPS) || (env.RENDER ? 3 : 0),
   };
 }

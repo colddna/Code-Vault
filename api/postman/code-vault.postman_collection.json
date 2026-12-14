@@ -1823,10 +1823,10 @@
       "item": [
         {
           "name": "9a. Before restart",
-          "description": "Creates an account, a topic and an entry, and remembers their ids.",
+          "description": "Logs in as B (logging in, not signing up, keeps a full run under the 5-a-minute signup limit), creates a topic and an entry, and remembers their ids.",
           "item": [
             {
-              "name": "Sign up user P",
+              "name": "Log in as B",
               "request": {
                 "method": "POST",
                 "header": [
@@ -1836,19 +1836,19 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/api/auth/signup",
+                  "raw": "{{baseUrl}}/api/auth/login",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
                     "auth",
-                    "signup"
+                    "login"
                   ]
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Postman P\",\n  \"email\": \"postman-p-{{runId}}@example.com\",\n  \"password\": \"password123\"\n}",
+                  "raw": "{\n  \"email\": \"postman-b-{{runId}}@example.com\",\n  \"password\": \"password123\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1862,7 +1862,7 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('status 201', () => pm.response.to.have.status(201));",
+                      "pm.test('status 200', () => pm.response.to.have.status(200));",
                       "    pm.collectionVariables.set('tokenP', pm.response.json().token);"
                     ]
                   }

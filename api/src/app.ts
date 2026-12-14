@@ -14,11 +14,21 @@ import { weatherRouter } from './routes/weather.js';
  * Builds the Express app without connecting to MongoDB or listening on a port,
  * so tests can send requests straight to it with Supertest.
  */
-export function createApp(config: Pick<Config, 'clientUrls'>) {
+export function createApp(config: Pick<Config, 'clientUrls'> & Partial<Pick<Config, 'trustProxyHops'>>) {
   const app = express();
 
   // Don't advertise the framework: Express adds "X-Powered-By: Express" to every response by default.
   app.disable('x-powered-by');
+
+  // Which address counts as "the visitor" for the per-IP rate limits (login, signup).
+  // Each proxy adds the address it got the request from to X-Forwarded-For. Trusting exactly
+  // as many hops as there are proxies makes req.ip the visitor's real address:
+  // - too few, and req.ip is one of Render's load balancers, which take turns, so attempts
+  //   are split across counters and the limit never triggers;
+  // - a visitor who forges X-Forwarded-For only adds to the left of the list, beyond the
+  //   trusted hops, so they can't choose their own address to dodge the limit.
+  const hops = config.trustProxyHops ?? 0;
+  if (hops > 0) app.set('trust proxy', hops);
 
   if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 

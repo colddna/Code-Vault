@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { Entry, RevokedToken, Topic, User } from '../src/models/index.js';
+import { resetRateLimits } from '../src/middleware/rateLimits.js';
 
 // Tests use their own database on the same cluster, never the app's real data.
 export const TEST_DB_NAME = 'code-vault-w7-test';
@@ -16,8 +17,15 @@ export async function connectTestDb() {
   await Promise.all([User.syncIndexes(), Topic.syncIndexes(), Entry.syncIndexes(), RevokedToken.syncIndexes()]);
 }
 
+/** Before each test: an empty database and fresh rate-limit counts. */
 export async function clearTestDb() {
-  await Promise.all([User.deleteMany({}), Topic.deleteMany({}), Entry.deleteMany({}), RevokedToken.deleteMany({})]);
+  await Promise.all([
+    User.deleteMany({}),
+    Topic.deleteMany({}),
+    Entry.deleteMany({}),
+    RevokedToken.deleteMany({}),
+    resetRateLimits(),
+  ]);
 }
 
 export async function disconnectTestDb() {

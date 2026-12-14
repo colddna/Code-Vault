@@ -5,6 +5,7 @@ import { RevokedToken, STARTER_TOPICS, Topic, User } from '../models/index.js';
 import { publicUser, signToken } from '../auth/tokens.js';
 import { validate } from '../lib/validate.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { loginLimit, signupLimit } from '../middleware/rateLimits.js';
 
 // /api/auth: see docs/api-design.md, "Auth".
 export const authRouter = Router();
@@ -19,7 +20,7 @@ const DUMMY_HASH = bcrypt.hashSync('dummy-password-never-matches', 10);
 // MongoDB's code for a duplicate key on a unique index.
 const DUPLICATE_KEY = 11000;
 
-authRouter.post('/signup', async (req, res) => {
+authRouter.post('/signup', signupLimit, async (req, res) => {
   // Only name, email and password are read: anything else (role, _id…) is dropped by the schema.
   const input = validate(signupSchema, req.body);
   if (!input.ok) {
@@ -54,7 +55,7 @@ authRouter.post('/signup', async (req, res) => {
   res.status(201).json({ token: signToken(user), user: publicUser(user) });
 });
 
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', loginLimit, async (req, res) => {
   // Both must be text: an object like { "$ne": null } is refused here, before any query.
   const input = validate(loginSchema, req.body);
   if (!input.ok) {
