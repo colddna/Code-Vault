@@ -11,7 +11,7 @@ Code Vault already works: Week 6 built and deployed it. Week 7 rebuilds it in th
 - **Search:** a weighted MongoDB text index (`$text`), as in Week 6.
 - **Files:** profile pictures stored in MongoDB, served only to their owner, as in Week 6.
 - **Third-party API:** OpenWeatherMap, called only from the server.
-- **Testing:** Jest + Supertest for the API, Postman for documented API checks, Playwright for the website.
+- **Testing:** Vitest + Supertest for the API (Jest can't run TypeScript 7 code), Postman for documented API checks, Playwright for the website.
 
 ## 2. WHAT CHANGED SINCE THE WEEK 6 PLAN
 
