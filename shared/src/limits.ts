@@ -21,6 +21,7 @@ export const LIMITS = {
     tagMax: 30,
   },
   searchMax: 100,
+  cityMax: 100,
 } as const;
 
 export const LANGUAGES = ['js', 'jsx', 'ts', 'tsx', 'astro', 'html', 'css', 'json', 'bash', 'text'] as const;

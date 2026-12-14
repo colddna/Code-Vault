@@ -5,3 +5,4 @@ export { objectId, today } from './schemas/common.js';
 export * from './schemas/auth.js';
 export * from './schemas/topic.js';
 export * from './schemas/entry.js';
+export * from './schemas/weather.js';
