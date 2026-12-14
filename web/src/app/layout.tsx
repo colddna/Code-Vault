@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { SessionProvider } from "@/lib/session";
 import { QueryProvider } from "@/components/QueryProvider";
 import { AppShell } from "@/components/AppShell";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,10 +13,14 @@ export const metadata: Metadata = {
 
 // The root layout stays mounted across page changes, and so does AppShell with the sidebar.
 // AppShell reads the URL (usePathname), so it sits inside <Suspense> for prerendering.
-// Coming with the theme step: THEME_BOOT_SCRIPT in <head>, applying light / dark before the first paint.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the theme script below may add data-theme to <html> before React loads.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Applies a saved light / dark choice before the first paint, so the page never flashes the wrong theme. */}
+        <script>{THEME_BOOT_SCRIPT}</script>
+      </head>
       <body>
         <SessionProvider>
           <QueryProvider>

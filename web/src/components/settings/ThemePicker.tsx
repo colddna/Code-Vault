@@ -1,18 +1,28 @@
 "use client";
 
-/**
- * Light, dark, or match the system.
- * Coming with the theme step: useTheme(), saved in localStorage (no API).
- */
+import { THEMES, useTheme } from "@/lib/theme";
+
+/** Light, dark, or match the system. Saved in this browser only, so guests can choose too. */
 export function ThemePicker() {
+  const { theme, setTheme } = useTheme();
   return (
-    <div className="shell">
-      <strong>ThemePicker</strong> <code>components/settings/ThemePicker.tsx</code>
-      <p>
-        <label><input type="radio" name="theme" disabled /> Light</label>{" "}
-        <label><input type="radio" name="theme" disabled /> Dark</label>{" "}
-        <label><input type="radio" name="theme" disabled defaultChecked /> Match my system</label>
-      </p>
-    </div>
+    <fieldset className="shell">
+      <legend>Appearance</legend>
+      <p>Choose how Code Vault looks on this device.</p>
+      {THEMES.map((t) => (
+        <p key={t.value}>
+          <label>
+            <input
+              type="radio"
+              name="theme"
+              value={t.value}
+              checked={theme === t.value}
+              onChange={() => setTheme(t.value)}
+            />{" "}
+            <strong>{t.label}</strong> · {t.hint}
+          </label>
+        </p>
+      ))}
+    </fieldset>
   );
 }

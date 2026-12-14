@@ -7,7 +7,34 @@
   --line: #e5e7eb;
   --panel: #f8f9fa;
   --accent: #1971c2;
+  /* Built-in parts (scrollbars, form controls) follow the computer's setting... */
+  color-scheme: light dark;
 }
+
+/* Dark colors. The theme picker in Settings sets data-theme on <html>:
+   "dark" always uses these, "light" never does, and no attribute ("Match my system")
+   follows the computer's setting. */
+:root[data-theme="dark"] {
+  --bg: #121317;
+  --fg: #e6e7ea;
+  --muted: #9aa0aa;
+  --line: #30343c;
+  --panel: #1a1c21;
+  --accent: #74b9ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121317;
+    --fg: #e6e7ea;
+    --muted: #9aa0aa;
+    --line: #30343c;
+    --panel: #1a1c21;
+    --accent: #74b9ff;
+  }
+}
+/* ...unless a theme was chosen: then they follow that. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
