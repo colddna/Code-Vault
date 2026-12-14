@@ -1,23 +1,15 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import type { User } from "@code-vault/shared";
+import { apiFetch } from "./api";
+import { getServerSession, getSession, saveSession, subscribe, type Session } from "./sessionStore";
 
-/**
- * Who is using the site:
- * - loading: not read from the browser yet (first render)
- * - out:     nobody; sent to /login
- * - guest:   browsing the showcase vault, read-only
- * - user:    logged in with a token; can add, edit and delete
- */
-export type Session =
-  | { mode: "loading" }
-  | { mode: "out" }
-  | { mode: "guest" }
-  | { mode: "user"; token: string; user: User };
+export type { Session };
 
 type SessionContextValue = {
   session: Session;
+  /** Only a logged-in user can add, edit and delete. Guests only read. */
   canEdit: boolean;
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, password: string) => Promise<void>;
@@ -27,29 +19,58 @@ type SessionContextValue = {
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
-const notBuilt = () => {
-  throw new Error("Login is not built yet");
-};
+const LOADING: Session = { mode: "loading" };
 
-/**
- * SHELL. The login step fills this in: the session kept in localStorage
- * ("codevault.session" = { token, user }), read with useSyncExternalStore, and
- * login / signup / logout calling POST /api/auth/*.
- */
+type AuthResponse = { token: string; user: User };
+
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const value: SessionContextValue = {
-    session: { mode: "out" },
-    canEdit: false,
-    login: async () => notBuilt(),
-    signup: async () => notBuilt(),
-    logout: () => {},
-    continueAsGuest: () => {},
-  };
+  const session = useSyncExternalStore(subscribe, getSession, getServerSession);
+
+  const login = useCallback(async (email: string, password: string) => {
+    const { token, user } = await apiFetch<AuthResponse>("/api/auth/login", { method: "POST", body: { email, password } });
+    saveSession({ mode: "user", token, user });
+  }, []);
+
+  const signup = useCallback(async (name: string, email: string, password: string) => {
+    const { token, user } = await apiFetch<AuthResponse>("/api/auth/signup", {
+      method: "POST",
+      body: { name, email, password },
+    });
+    saveSession({ mode: "user", token, user });
+  }, []);
+
+  // Ends the session on the server too, so a copied token stops working, not just this
+  // browser's copy. The browser is cleared right away; the request finishes in the background,
+  // and if it fails (offline, token already expired) nothing changes for the user.
+  const logout = useCallback(() => {
+    const current = getSession();
+    if (current.mode === "user") {
+      apiFetch("/api/auth/logout", { method: "POST", token: current.token }).catch(() => {});
+    }
+    saveSession({ mode: "out" });
+  }, []);
+
+  const continueAsGuest = useCallback(() => saveSession({ mode: "guest" }), []);
+
+  const value = useMemo(
+    () => ({ session, canEdit: session.mode === "user", login, signup, logout, continueAsGuest }),
+    [session, login, signup, logout, continueAsGuest],
+  );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
-export function useSession() {
+const noSubscription = () => () => {};
+
+/**
+ * The session, as this component may show it. While a component hydrates (its first render in
+ * the browser, matching the HTML the server sent), it sees "loading", like the server did; right
+ * after, the real session. Without this, a component inside <Suspense> can hydrate after the
+ * provider has already read localStorage, draw different HTML than the server, and be thrown
+ * away by React (hydration error #418).
+ */
+export function useSession(): SessionContextValue {
   const ctx = useContext(SessionContext);
   if (!ctx) throw new Error("useSession must be used inside <SessionProvider>");
-  return ctx;
+  const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
+  return hydrated ? ctx : { ...ctx, session: LOADING, canEdit: false };
 }

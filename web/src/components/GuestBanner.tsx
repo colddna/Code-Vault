@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 
-/** Shown to guests: "You're browsing as a guest. Sign up to build your own vault." */
+/** Shown to guests only (AppShell decides), at the top of every page. */
 export function GuestBanner() {
   return (
-    <div className="shell">
-      <strong>GuestBanner</strong> <code>components/GuestBanner.tsx</code>
-      <p>Shown in guest mode: &quot;You&apos;re browsing as a guest.&quot; <Link href="/signup">Sign up</Link></p>
+    <div className="shell" role="status">
+      <p>
+        You&apos;re browsing as a guest. Sign up to build your own vault. <Link href="/signup">Sign up</Link>
+      </p>
     </div>
   );
 }

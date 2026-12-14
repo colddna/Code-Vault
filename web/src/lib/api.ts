@@ -1,5 +1,6 @@
 // Talks to the Express API. The only place in the website that calls fetch().
 import type { ApiErrorBody } from "@code-vault/shared";
+import { expireSession } from "./sessionStore";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
 
@@ -44,6 +45,8 @@ export async function apiFetch<T>(path: string, { method = "GET", body, token, s
 
   const data = await res.json().catch(() => null);
   if (!res.ok) {
+    // A token the API no longer accepts (expired, or logged out elsewhere): log out here too.
+    if (res.status === 401 && token) expireSession(token);
     const message = (data as ApiErrorBody | null)?.error ?? `Request failed (${res.status})`;
     throw new ApiError(message, res.status);
   }

@@ -7,6 +7,12 @@
   padding: 24px 32px;
   max-width: 1000px;
 }
+.splash {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  color: var(--muted);
+}
 .authPage {
   max-width: 420px;
   margin: 48px auto;

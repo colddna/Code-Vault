@@ -1,12 +1,22 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "@/lib/session";
 
 /**
- * Wraps pages only logged-in users may use (new and edit).
- * Coming with the login step: guests are sent to /signup. Until then the page shows,
- * so the shell can be browsed.
+ * Wraps pages only logged-in users may use (new entry, edit entry). A guest who opens one
+ * directly is sent to /signup. (Logged-out visitors never get here: AppShell sends them to /login.)
+ * The API refuses guests anyway; this just keeps them off a form they can't save.
  */
 export function RequireUser({ children }: { children: ReactNode }) {
-  return <>{children}</>;
+  const { session } = useSession();
+  const router = useRouter();
+  const isGuest = session.mode === "guest";
+
+  useEffect(() => {
+    if (isGuest) router.replace("/signup");
+  }, [isGuest, router]);
+
+  return session.mode === "user" ? <>{children}</> : null;
 }

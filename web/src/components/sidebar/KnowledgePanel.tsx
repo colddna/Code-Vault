@@ -7,6 +7,7 @@ import { TopicItem } from "./TopicItem";
 import { AddTopic } from "./AddTopic";
 import { WeatherBadge } from "../weather/WeatherBadge";
 import { Avatar } from "../profile/Avatar";
+import { useSession } from "@/lib/session";
 
 type Props = {
   /** Small screens only: whether the slide-in panel is showing. */
@@ -18,9 +19,11 @@ type Props = {
 /**
  * The sidebar: search at the top, then the topics, then weather and the user.
  * Never unmounts, so the search text and open topics survive page changes.
- * Coming: useTopics() for the topic list, and the logout button.
+ * Coming: useTopics() for the topic list.
  */
 export function KnowledgePanel({ onNavigate }: Props) {
+  const { session, logout } = useSession();
+  const name = session.mode === "user" ? session.user.name : "Guest";
   const [query, setQuery] = useState("");
   // Open topics: ids of the topics whose entries are showing.
   const [expanded, setExpanded] = useState<string[]>([]);
@@ -44,10 +47,15 @@ export function KnowledgePanel({ onNavigate }: Props) {
       )}
       <WeatherBadge />
       <p>
-        <Link href="/settings"><Avatar name="You" size={24} /> Settings</Link>
+        <Link href="/settings"><Avatar name={name} size={24} /> {name} · Settings</Link>
       </p>
       <p>
-        <Link href="/login">Log in</Link> · <Link href="/signup">Sign up</Link>
+        {session.mode === "user" ? (
+          <button type="button" onClick={logout}>Log out</button>
+        ) : (
+          // Guests: make an account, or leave guest mode (back to the login page).
+          <><Link href="/signup">Sign up</Link> · <button type="button" onClick={logout}>Leave guest mode</button></>
+        )}
       </p>
     </aside>
   );
