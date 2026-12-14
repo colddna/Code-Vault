@@ -6,6 +6,11 @@ const { entry } = LIMITS;
 
 const notBlank = (text: string) => text.trim().length > 0;
 
+/** "Title is required" when the field is missing; "title must be text" when it's something else. */
+const textOr = (missing: string, notText: string) => ({
+  error: (issue: { input?: unknown }) => (issue.input === undefined ? missing : notText),
+});
+
 /**
  * Tags arrive as a list (["jwt", "auth"]) or as the form's text ("jwt, auth").
  * Either way they're stored trimmed, lowercase and without repeats.
@@ -25,16 +30,9 @@ const tags = z
 /** The calendar date, YYYY-MM-DD (what <input type="date"> gives). */
 const date = z.iso.date('date must be a valid date');
 
+// The rules shared by POST and PUT. Title and code are written out in each, because their
+// "missing" and "empty" messages differ ("Title is required" / "Title cannot be empty").
 const fields = {
-  title: z
-    .string('title must be text')
-    .trim()
-    .min(1, 'Title is required')
-    .max(entry.titleMax, `Title must be ${entry.titleMax} characters or fewer`),
-  code: z
-    .string('code must be text')
-    .refine(notBlank, 'Code is required')
-    .refine((c) => c.length <= entry.codeMax, `Code must be ${entry.codeMax.toLocaleString('en-US')} characters or fewer`),
   language: z.enum(LANGUAGES, `Language must be one of: ${LANGUAGES.join(', ')}`),
   prompt: z
     .string('prompt must be text')
@@ -55,9 +53,16 @@ const fields = {
  * date is optional here: the server fills in today when it's missing.
  */
 export const entryCreateSchema = z.object({
-  title: fields.title,
-  code: fields.code,
-  topicId: z.string('Pick a topic').trim().min(1, 'Pick a topic').pipe(fields.topicId),
+  title: z
+    .string(textOr('Title is required', 'title must be text'))
+    .trim()
+    .min(1, 'Title is required')
+    .max(entry.titleMax, `Title must be ${entry.titleMax} characters or fewer`),
+  code: z
+    .string(textOr('Code is required', 'code must be text'))
+    .refine(notBlank, 'Code is required')
+    .refine((c) => c.length <= entry.codeMax, `Code must be ${entry.codeMax.toLocaleString('en-US')} characters or fewer`),
+  topicId: z.string(textOr('Pick a topic', 'That topic does not exist')).trim().min(1, 'Pick a topic').pipe(fields.topicId),
   language: fields.language.default('js'),
   prompt: fields.prompt.default(''),
   notes: fields.notes.default(''),
