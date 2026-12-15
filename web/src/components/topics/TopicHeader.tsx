@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { LIMITS, topicUpdateSchema, type Topic } from "@code-vault/shared";
 import { entryCount, useTopicActions } from "@/lib/vault";
+import { ConfirmDelete } from "@/components/ui/ConfirmDelete";
 import styles from "@/app/page.module.css";
 
 /** The topic's name and description, with + Add entry, Rename and Delete for logged-in users. */
@@ -12,6 +13,7 @@ export function TopicHeader({ topic, canEdit }: { topic: Topic; canEdit: boolean
   const { update, remove } = useTopicActions();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [name, setName] = useState(topic.name);
   const [description, setDescription] = useState(topic.description);
   const [formError, setFormError] = useState("");
@@ -36,13 +38,17 @@ export function TopicHeader({ topic, canEdit }: { topic: Topic; canEdit: boolean
     update.mutate({ id: topic._id, ...checked.data }, { onSuccess: () => setEditing(false) });
   }
 
+  // The window names the entries too, since they go with the topic.
+  const question =
+    topic.entryCount > 0 ? `Delete ${topic.name} and its ${entryCount(topic.entryCount)}?` : `Delete ${topic.name}?`;
+
   function deleteTopic() {
-    const warning =
-      topic.entryCount > 0
-        ? `Delete "${topic.name}" and its ${entryCount(topic.entryCount)}? This can't be undone.`
-        : `Delete "${topic.name}"?`;
-    if (!window.confirm(warning)) return;
-    remove.mutate(topic._id, { onSuccess: () => router.push("/") });
+    remove.mutate(topic._id, {
+      onSuccess: () => {
+        setAsking(false);
+        router.push("/");
+      },
+    });
   }
 
   if (editing) {
@@ -98,11 +104,6 @@ export function TopicHeader({ topic, canEdit }: { topic: Topic; canEdit: boolean
         <h1 className={styles.title}>{topic.name}</h1>
         {topic.description && <p className={styles.lead}>{topic.description}</p>}
         <p className={styles.meta}>{entryCount(topic.entryCount)}</p>
-        {remove.error && (
-          <p className={styles.inlineError} role="alert">
-            {remove.error.message}
-          </p>
-        )}
       </div>
       {canEdit && (
         <div className={styles.actions}>
@@ -112,11 +113,26 @@ export function TopicHeader({ topic, canEdit }: { topic: Topic; canEdit: boolean
           <button className="btn" onClick={startEditing}>
             Rename
           </button>
-          <button className="btn btn-danger" onClick={deleteTopic} disabled={remove.isPending}>
-            {remove.isPending ? "Deleting…" : "Delete topic"}
+          <button
+            className="btn btn-danger"
+            onClick={() => {
+              remove.reset();
+              setAsking(true);
+            }}
+          >
+            Delete topic
           </button>
         </div>
       )}
+      <ConfirmDelete
+        open={asking}
+        title={question}
+        confirmLabel="Yes, delete topic"
+        busy={remove.isPending}
+        error={remove.error?.message}
+        onConfirm={deleteTopic}
+        onClose={() => setAsking(false)}
+      />
     </header>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { formatDate } from "@/lib/formatDate";
@@ -8,6 +9,7 @@ import { useEntry, useEntryActions, useVaultAccess } from "@/lib/vault";
 import { CodeBlock } from "@/components/ui/CodeBlock";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { StatusBox } from "@/components/ui/StatusBox";
+import { ConfirmDelete } from "@/components/ui/ConfirmDelete";
 import styles from "../../page.module.css";
 
 /** One entry: the code (with Copy), the prompt that produced it (with Copy), and the notes. */
@@ -17,6 +19,7 @@ export default function EntryPage() {
   const entry = useEntry(id);
   const { remove } = useEntryActions();
   const router = useRouter();
+  const [asking, setAsking] = useState(false);
 
   if (entry.isPending) return <StatusBox kind="loading">Loading entry…</StatusBox>;
   if (entry.isError) {
@@ -45,8 +48,12 @@ export default function EntryPage() {
   const topic = e.topicId;
 
   function deleteEntry() {
-    if (!window.confirm(`Delete "${e.title}"? This can't be undone.`)) return;
-    remove.mutate(e._id, { onSuccess: () => router.push(topic ? `/topics/${topic._id}` : "/") });
+    remove.mutate(e._id, {
+      onSuccess: () => {
+        setAsking(false);
+        router.push(topic ? `/topics/${topic._id}` : "/");
+      },
+    });
   }
 
   return (
@@ -67,22 +74,32 @@ export default function EntryPage() {
             <span className={styles.lang}>{e.language}</span>
             <span>{formatDate(e.date)}</span>
           </p>
-          {remove.error && (
-            <p className={styles.inlineError} role="alert">
-              {remove.error.message}
-            </p>
-          )}
         </div>
         {canEdit && (
           <div className={styles.actions}>
             <Link href={`/entries/${e._id}/edit`} className="btn">
               Edit
             </Link>
-            <button className="btn btn-danger" onClick={deleteEntry} disabled={remove.isPending}>
-              {remove.isPending ? "Deleting…" : "Delete"}
+            <button
+              className="btn btn-danger"
+              onClick={() => {
+                remove.reset();
+                setAsking(true);
+              }}
+            >
+              Delete
             </button>
           </div>
         )}
+        <ConfirmDelete
+          open={asking}
+          title="Delete this entry?"
+          confirmLabel="Yes, delete entry"
+          busy={remove.isPending}
+          error={remove.error?.message}
+          onConfirm={deleteEntry}
+          onClose={() => setAsking(false)}
+        />
       </header>
 
       <CodeBlock code={e.code} language={e.language} />
