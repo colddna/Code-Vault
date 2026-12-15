@@ -98,6 +98,7 @@ Things Week 6 did that work, but that I would do differently now. Login stays th
 | POST | `/api/auth/logout` | Yes | End this token on the server |
 | GET | `/api/topics` | Yes | My topics, in order, with entry counts |
 | POST | `/api/topics` | Yes | Add a topic |
+| PUT | `/api/topics/order` | Yes | Save the sidebar order after drag-and-drop |
 | PUT | `/api/topics/:id` | Yes | Rename or edit a topic |
 | DELETE | `/api/topics/:id` | Yes | Delete a topic and its entries |
 | GET | `/api/entries?topic=<id>` | Yes | My entries, optionally in one topic |

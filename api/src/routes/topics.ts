@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { topicCreateSchema, topicUpdateSchema } from '@code-vault/shared';
+import { topicCreateSchema, topicOrderSchema, topicUpdateSchema } from '@code-vault/shared';
 import { Entry, Topic } from '../models/index.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { isValidId } from '../lib/ids.js';
@@ -61,6 +61,29 @@ topicsRouter.post('/', async (req, res) => {
     }
     throw err;
   }
+});
+
+// PUT /api/topics/order   body: { ids: [every one of my topic ids, in the new order] }
+// Saves the sidebar order from drag-and-drop. Registered before PUT /:id, so "order" is
+// never read as a topic id. The list must be exactly my topics, each once: someone else's id,
+// a missing one, or a topic added meanwhile (on another device) all get 409, and nothing changes.
+topicsRouter.put('/order', async (req, res) => {
+  const input = validate(topicOrderSchema, req.body);
+  if (!input.ok) {
+    res.status(400).json({ error: input.error });
+    return;
+  }
+  const userId = req.user!.id;
+  const ids = input.data.ids.map((id) => id.toLowerCase());
+  const mine = new Set((await Topic.find({ userId }).select('_id')).map((t) => t._id.toString()));
+  if (ids.length !== mine.size || !ids.every((id) => mine.has(id))) {
+    res.status(409).json({ error: 'Your topics changed since this list was loaded. Please try again.' });
+    return;
+  }
+  await Topic.bulkWrite(
+    ids.map((id, order) => ({ updateOne: { filter: { _id: id, userId }, update: { $set: { order } } } })),
+  );
+  res.json(await listTopics(userId));
 });
 
 // PUT /api/topics/:id: rename or change the description. Only the fields sent change.

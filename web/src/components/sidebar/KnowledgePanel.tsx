@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type MouseEvent } from "react";
 import { LIMITS } from "@code-vault/shared";
 import { SearchResults } from "./SearchResults";
-import { TopicItem } from "./TopicItem";
+import { SortableTopics } from "./SortableTopics";
 import { AddTopic } from "./AddTopic";
 import { WeatherBadge } from "../weather/WeatherBadge";
 import { Avatar } from "../profile/Avatar";
@@ -77,17 +77,7 @@ export function KnowledgePanel({ open, onNavigate }: Props) {
             )}
             {topics.data?.length === 0 && <p className={styles.note}>No topics yet.</p>}
             {topics.data && (
-              <ul className={styles.topicList}>
-                {topics.data.map((t) => (
-                  <TopicItem
-                    key={t._id}
-                    topic={t}
-                    open={expanded.includes(t._id)}
-                    onToggle={() => toggle(t._id)}
-                    canEdit={canEdit}
-                  />
-                ))}
-              </ul>
+              <SortableTopics topics={topics.data} expanded={expanded} onToggle={toggle} canEdit={canEdit} />
             )}
             {canEdit && topics.data && <AddTopic />}
           </nav>

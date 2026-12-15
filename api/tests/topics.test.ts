@@ -219,3 +219,63 @@ describe('a second account cannot see or touch my topics', () => {
     expect((await create(alex.auth, { name: 'Express' })).status).toBe(201);
   });
 });
+
+describe('PUT /api/topics/order', () => {
+  const reorder = (auth: string, body: unknown) =>
+    request(app).put('/api/topics/order').set('Authorization', auth).send(body as object);
+  const names = (topics: TopicJson[]) => topics.map((t) => t.name);
+
+  it('saves the new sidebar order and answers with my topics in it', async () => {
+    const { auth } = await signUp(app, 'Sam');
+    const [expo, astro, next] = await list(auth);
+    const res = await reorder(auth, { ids: [next!._id, expo!._id, astro!._id] });
+    expect(res.status).toBe(200);
+    expect(names(res.body)).toEqual(['NEXT.JS', 'EXPO', 'ASTRO']);
+    // It stays that way.
+    expect(names(await list(auth))).toEqual(['NEXT.JS', 'EXPO', 'ASTRO']);
+  });
+
+  it('keeps entry counts, and a topic added afterwards still goes last', async () => {
+    const { auth, user } = await signUp(app, 'Sam');
+    const [expo, astro, next] = await list(auth);
+    await addEntry(user.id, expo!._id);
+    await reorder(auth, { ids: [astro!._id, next!._id, expo!._id] });
+    await create(auth, { name: 'Testing' });
+    const after = await list(auth);
+    expect(names(after)).toEqual(['ASTRO', 'NEXT.JS', 'EXPO', 'Testing']);
+    expect(after.find((t) => t.name === 'EXPO')!.entryCount).toBe(1);
+  });
+
+  it('refuses a list that is not exactly my topics, once each (409), and changes nothing', async () => {
+    const sam = await signUp(app, 'Sam');
+    const alex = await signUp(app, 'Alex');
+    const [expo, astro, next] = await list(sam.auth);
+    const [alexTopic] = await list(alex.auth);
+    for (const ids of [
+      [expo!._id, astro!._id], // one missing
+      [expo!._id, astro!._id, next!._id, MISSING_ID], // one too many
+      [expo!._id, astro!._id, alexTopic!._id], // someone else's
+    ]) {
+      const res = await reorder(sam.auth, { ids });
+      expect(res.status).toBe(409);
+      expect(res.body).toEqual({ error: 'Your topics changed since this list was loaded. Please try again.' });
+    }
+    expect(names(await list(sam.auth))).toEqual(['EXPO', 'ASTRO', 'NEXT.JS']);
+    expect(names(await list(alex.auth))).toEqual(['EXPO', 'ASTRO', 'NEXT.JS']);
+  });
+
+  it('refuses a bad body (400): no list, a bad id, the same topic twice', async () => {
+    const { auth } = await signUp(app, 'Sam');
+    const [expo, astro] = await list(auth);
+    expect((await reorder(auth, {})).body).toEqual({ error: 'ids must be a list of topic ids' });
+    expect((await reorder(auth, { ids: [] })).body).toEqual({ error: 'ids must list your topics' });
+    expect((await reorder(auth, { ids: ['not-an-id'] })).body).toEqual({ error: 'Each topic id must be a valid id' });
+    const twice = await reorder(auth, { ids: [expo!._id, astro!._id, expo!._id] });
+    expect(twice.status).toBe(400);
+    expect(twice.body).toEqual({ error: 'Each topic can only be listed once' });
+  });
+
+  it('needs a login (401)', async () => {
+    expect((await request(app).put('/api/topics/order').send({ ids: [MISSING_ID] })).status).toBe(401);
+  });
+});

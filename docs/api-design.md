@@ -224,6 +224,24 @@ Adds a topic at the bottom of the sidebar.
 | 400 | `Name must be 60 characters or fewer` / `Description must be 300 characters or fewer` |
 | 409 | `You already have a topic with that name` (names are compared ignoring case) |
 
+### PUT /api/topics/order
+Login: Yes
+
+Saves the sidebar order after a drag-and-drop. Send every one of my topic ids, once each, in the new order.
+
+**Body**
+```json
+{ "ids": ["66f1…c3", "66f1…a1", "66f1…b2"] }
+```
+
+**Response 200:** my topics in the new order (the same as `GET /api/topics`). A topic added later still goes last.
+
+**Errors**
+| Status | Message |
+|---|---|
+| 400 | `ids must be a list of topic ids`, `ids must list your topics`, `Each topic id must be a valid id`, `Each topic can only be listed once` |
+| 409 | `Your topics changed since this list was loaded. Please try again.` (a topic missing, an extra one, or someone else's; nothing is changed) |
+
 ### PUT /api/topics/:id
 Login: Yes
 

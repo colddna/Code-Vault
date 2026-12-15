@@ -65,8 +65,56 @@
   padding: 0;
 }
 
+/* A topic row: the drag handle (logged-in users), then the topic button. */
+.topicRow {
+  display: flex;
+  align-items: center;
+}
+
+.topicItem[data-dragging="true"] {
+  position: relative;
+  z-index: 2;
+  border-radius: 8px;
+  background: var(--panel-active);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+}
+
+/* Faint until you point at the row or reach it with the keyboard; always shown on touch screens. */
+.handle {
+  flex: none;
+  width: 20px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--panel-muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: grab;
+  opacity: 0.35;
+  touch-action: none; /* dragging on a phone moves the topic instead of scrolling the list */
+}
+
+.topicRow:hover .handle,
+.handle:focus-visible,
+.topicItem[data-dragging="true"] .handle {
+  opacity: 1;
+}
+
+.topicItem[data-dragging="true"] .handle {
+  cursor: grabbing;
+}
+
+@media (hover: none) {
+  .handle {
+    opacity: 0.8;
+  }
+}
+
 .topicButton {
   display: flex;
+  flex: 1;
+  min-width: 0;
   align-items: center;
   gap: 8px;
   width: 100%;

@@ -53,7 +53,7 @@ export function useEntries(topicId?: string, { enabled = true } = {}) {
   });
 }
 
-/** Add, rename and delete topics (logged-in users only). Each refreshes the lists that changed. */
+/** Add, rename, delete and reorder topics (logged-in users only). Each refreshes the lists that changed. */
 export function useTopicActions() {
   const { who, token } = useVaultAccess();
   const client = useQueryClient();
@@ -82,7 +82,28 @@ export function useTopicActions() {
     },
   });
 
-  return { create, update, remove };
+  // Drag-and-drop in the sidebar: the new order shows at once (here, in the cache), then is
+  // saved. If saving fails, the old order comes back and the list is read again from the API.
+  const reorder = useMutation({
+    mutationFn: (ids: string[]) => apiFetch<Topic[]>("/api/topics/order", { method: "PUT", body: { ids }, token }),
+    onMutate: async (ids) => {
+      const key = vaultKeys.topics(who);
+      await client.cancelQueries({ queryKey: key });
+      const before = client.getQueryData<Topic[]>(key);
+      if (before) {
+        const byId = new Map(before.map((t) => [t._id, t]));
+        client.setQueryData<Topic[]>(key, ids.flatMap((id) => byId.get(id) ?? []));
+      }
+      return { before };
+    },
+    onError: (_err, _ids, context) => {
+      if (context?.before) client.setQueryData(vaultKeys.topics(who), context.before);
+      void refreshTopics();
+    },
+    onSuccess: (topics) => client.setQueryData(vaultKeys.topics(who), topics),
+  });
+
+  return { create, update, remove, reorder };
 }
 
 /**
