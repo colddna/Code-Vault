@@ -48,14 +48,20 @@ export default function LibraryPage() {
         )}
       </header>
 
+      <h2 className={styles.sectionTitle}>Topics</h2>
+      {topics.isPending && <StatusBox kind="loading">Loading topics…</StatusBox>}
       {topics.isError && (
         <StatusBox kind="error" onRetry={() => topics.refetch()}>
           {topics.error.message}
         </StatusBox>
       )}
+      {topics.data?.length === 0 && (
+        <StatusBox kind="empty">
+          {canEdit ? 'No topics yet. Add one with "+ Add topic" in the sidebar.' : "No topics yet."}
+        </StatusBox>
+      )}
       {topics.data && topics.data.length > 0 && (
         <>
-          <h2 className={styles.sectionTitle}>Topics</h2>
           <ul className={styles.topicCards}>
             {topics.data.map((t) => (
               <li key={t._id}>

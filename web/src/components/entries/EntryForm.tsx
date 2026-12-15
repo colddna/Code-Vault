@@ -107,7 +107,19 @@ export function EntryForm({ initial, submitLabel, cancelHref, onSubmit, saving, 
             </option>
           ))}
         </select>
-        {topics.isError && <span className={styles.hint}>Couldn&apos;t load your topics: {topics.error.message}</span>}
+        {topics.isError && (
+          <span className={styles.hint} role="alert">
+            Couldn&apos;t load your topics: {topics.error.message}{" "}
+            <button type="button" className="btn btn-small" onClick={() => topics.refetch()}>
+              Retry
+            </button>
+          </span>
+        )}
+        {topics.data?.length === 0 && (
+          <span className={styles.hint} role="status">
+            You don&apos;t have any topics yet. Add one with &quot;+ Add topic&quot; in the sidebar first.
+          </span>
+        )}
       </label>
 
       <div className={styles.row}>
