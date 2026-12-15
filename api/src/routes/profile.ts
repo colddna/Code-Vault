@@ -1,11 +1,11 @@
 import express, { Router } from 'express';
-import { User } from '../models/index.js';
+import { Entry, Topic, User } from '../models/index.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { avatarUploadLimit } from '../middleware/rateLimits.js';
 import { detectImageType, IMAGE_TYPES } from '../lib/imageType.js';
 
-// /api/profile: see docs/api-design.md, "Profile picture". Every route needs a login, and only
-// ever touches the caller's own picture: the account always comes from the token.
+// /api/profile: see docs/api-design.md, "Profile". Every route needs a login, and only ever
+// touches the caller's own account: it always comes from the token.
 export const profileRouter = Router();
 profileRouter.use(requireAuth);
 
@@ -78,4 +78,16 @@ profileRouter.get('/avatar', async (req, res) => {
 profileRouter.delete('/avatar', async (req, res) => {
   await User.updateOne({ _id: req.user!.id }, { $unset: { avatar: 1 } });
   res.json({ message: 'Picture removed' });
+});
+
+// DELETE /api/profile: deletes my account and everything in it, for good.
+// Entries first, then topics, then the account itself (name, email, password hash, picture,
+// saved city). If something fails partway, the account is still there and the same request can
+// simply be sent again. After this, every token for the account is refused (requireAuth).
+profileRouter.delete('/', async (req, res) => {
+  const userId = req.user!.id;
+  const entries = await Entry.deleteMany({ userId });
+  const topics = await Topic.deleteMany({ userId });
+  await User.deleteOne({ _id: userId });
+  res.json({ message: 'Account deleted', deleted: { topics: topics.deletedCount, entries: entries.deletedCount } });
 });

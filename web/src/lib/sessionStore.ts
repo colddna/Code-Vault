@@ -93,6 +93,9 @@ export function expireSession(token: string) {
   saveSession(OUT);
 }
 
+/** Leaves a one-time message for the login page (after deleting the account, say). */
+export const leaveNotice = (message: string) => sessionStorage.setItem(NOTICE_KEY, message);
+
 /** The one-time message for the login page. Read it with peekNotice, then clearNotice. */
 export const peekNotice = (): string | null => sessionStorage.getItem(NOTICE_KEY);
 export const clearNotice = () => sessionStorage.removeItem(NOTICE_KEY);

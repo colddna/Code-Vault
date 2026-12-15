@@ -34,6 +34,7 @@ Server errors never include details. The real error is written to the server log
 | 401 | Token has expired | `Token expired` |
 | 401 | Token is edited, forged or signed another way | `Invalid token` |
 | 401 | Token was logged out | `Logged out. Please log in again.` |
+| 401 | The account was deleted | `This account no longer exists` |
 | 404 | No such route | `Not found` |
 | 413 | JSON body over 200 KB | `Request body too large` |
 | 429 | Rate limit reached | Depends on the route (see each one) |
@@ -442,9 +443,9 @@ Current weather for the saved city, cached for 10 minutes.
 
 ---
 
-## Profile picture
+## Profile
 
-All profile routes need a login and only ever touch the caller's own picture.
+All profile routes need a login and only ever touch the caller's own account and picture.
 
 ### PUT /api/profile/avatar
 Login: Yes. Rate limit: 10 a minute per account.
@@ -490,4 +491,14 @@ Login: Yes
 **Response 200**
 ```json
 { "message": "Picture removed" }
+```
+
+### DELETE /api/profile
+Login: Yes
+
+Deletes my account for good: every entry, then every topic, then the account itself (name, email, password hash, picture and saved city). If something fails partway, the account is still there and the same request can be sent again. Afterwards every token for the account gets 401 `This account no longer exists` (including one logged in on another device), and the email can be used to sign up again.
+
+**Response 200**
+```json
+{ "message": "Account deleted", "deleted": { "topics": 3, "entries": 12 } }
 ```

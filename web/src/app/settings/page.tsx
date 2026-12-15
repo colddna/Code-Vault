@@ -5,6 +5,7 @@ import { useSession } from "@/lib/session";
 import { AvatarSettings } from "@/components/profile/AvatarSettings";
 import { WeatherSettings } from "@/components/weather/WeatherSettings";
 import { ThemePicker } from "@/components/settings/ThemePicker";
+import { DeleteAccount } from "@/components/settings/DeleteAccount";
 import styles from "./settings.module.css";
 
 /** Settings: opened by clicking your name at the bottom of the sidebar. Guests can use it too. */
@@ -60,6 +61,15 @@ export default function SettingsPage() {
         </h2>
         <ThemePicker labelledBy="theme-heading" />
       </section>
+
+      {user && (
+        <section className={`${styles.card} ${styles.dangerCard}`} aria-labelledby="delete-heading">
+          <h2 id="delete-heading" className={styles.cardTitle}>
+            Delete account
+          </h2>
+          <DeleteAccount />
+        </section>
+      )}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
-import { User } from '../src/models/index.js';
+import { Entry, Topic, User } from '../src/models/index.js';
 import { MAX_AVATAR_BYTES } from '../src/routes/profile.js';
 import { clearTestDb, connectTestDb, disconnectTestDb } from './testDb.js';
 import { signUp } from './helpers.js';
@@ -157,5 +157,73 @@ describe('only my own picture', () => {
     await User.deleteOne({ _id: user.id });
     const res = await upload(auth, PNG, 'image/png');
     expect(res.status).toBe(401);
+  });
+});
+
+describe('DELETE /api/profile: deleting my account', () => {
+  const deleteAccount = (auth: string) => request(app).delete('/api/profile').set('Authorization', auth);
+  const addEntry = async (auth: string, title: string) => {
+    const topics = await request(app).get('/api/topics').set('Authorization', auth);
+    const res = await request(app).post('/api/entries').set('Authorization', auth).send({ title, topicId: topics.body[0]._id, code: 'x' });
+    expect(res.status).toBe(201);
+  };
+
+  it('deletes the account, its topics, its entries, its picture and its city', async () => {
+    const { auth, user } = await signUp(app, 'Sam');
+    await addEntry(auth, 'one');
+    await addEntry(auth, 'two');
+    await upload(auth, PNG, 'image/png');
+    await User.updateOne({ _id: user.id }, { location: { name: 'Austin', lat: 30.27, lon: -97.74 } });
+
+    const res = await deleteAccount(auth);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ message: 'Account deleted', deleted: { topics: 3, entries: 2 } });
+    // Nothing of it is left: not the user (name, email, password hash, picture, city), not a topic, not an entry.
+    expect(await User.exists({ _id: user.id })).toBeNull();
+    expect(await User.exists({ email: user.email })).toBeNull();
+    expect(await Topic.countDocuments({ userId: user.id })).toBe(0);
+    expect(await Entry.countDocuments({ userId: user.id })).toBe(0);
+  });
+
+  it("leaves everyone else's account and data alone", async () => {
+    const sam = await signUp(app, 'Sam');
+    const alex = await signUp(app, 'Alex');
+    await addEntry(alex.auth, 'alex keeps this');
+    await deleteAccount(sam.auth);
+    expect(await User.exists({ _id: alex.user.id })).not.toBeNull();
+    expect(await Topic.countDocuments({ userId: alex.user.id })).toBe(3);
+    const entries = await request(app).get('/api/entries').set('Authorization', alex.auth);
+    expect(entries.body.map((e: { title: string }) => e.title)).toEqual(['alex keeps this']);
+  });
+
+  it('every token for the account stops working, including one from another device', async () => {
+    const { auth, user } = await signUp(app, 'Sam');
+    const other = await request(app).post('/api/auth/login').send({ email: user.email, password: 'password123' });
+    await deleteAccount(auth);
+    for (const token of [auth, `Bearer ${other.body.token}`]) {
+      const read = await request(app).get('/api/topics').set('Authorization', token);
+      expect(read.status).toBe(401);
+      expect(read.body).toEqual({ error: 'This account no longer exists' });
+      // And it can't add anything for the account that's gone.
+      expect((await request(app).post('/api/topics').set('Authorization', token).send({ name: 'Ghost' })).status).toBe(401);
+    }
+    expect(await Topic.countDocuments({ userId: user.id })).toBe(0);
+  });
+
+  it('logging in afterwards fails, and the email can be used for a new account', async () => {
+    const { auth, user } = await signUp(app, 'Sam');
+    await deleteAccount(auth);
+    const login = await request(app).post('/api/auth/login').send({ email: user.email, password: 'password123' });
+    expect(login.status).toBe(401);
+    const again = await request(app).post('/api/auth/signup').send({ name: 'Sam', email: user.email, password: 'password123' });
+    expect(again.status).toBe(201);
+    expect(again.body.user.id).not.toBe(user.id);
+  });
+
+  it('needs a login (401), and deleting twice: the second time the token is already refused', async () => {
+    expect((await request(app).delete('/api/profile')).status).toBe(401);
+    const { auth } = await signUp(app, 'Sam');
+    expect((await deleteAccount(auth)).status).toBe(200);
+    expect((await deleteAccount(auth)).status).toBe(401);
   });
 });

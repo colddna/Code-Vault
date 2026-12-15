@@ -143,3 +143,68 @@
 .copy:hover {
   background: rgb(255 255 255 / 0.12);
 }
+
+/* ConfirmDelete: the window every delete asks in. Everything centered. */
+.confirm {
+  width: min(420px, calc(100vw - 32px));
+  padding: 26px 24px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.3);
+}
+
+.confirm::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+.confirmTitle {
+  margin: 0 0 20px;
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+
+.confirmError {
+  margin: -8px 0 16px;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.confirmButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* The focused button is always ringed, even when the window was opened with a mouse click
+   (browsers otherwise only ring it after keyboard use): Cancel starts highlighted, so Enter cancels. */
+.confirmButtons button:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Inside the window's buttons, so it outranks the site-wide .btn colors. */
+.confirmButtons .confirmDanger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
+.confirmButtons .confirmDanger:hover:not(:disabled) {
+  background: var(--danger);
+  filter: brightness(1.08);
+}
+
+/* Dark theme: the red is lighter there, so the text on it is dark to stay readable. */
+:global(html[data-theme="dark"]) .confirmButtons .confirmDanger {
+  color: #1d0d0b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(html:not([data-theme="light"])) .confirmButtons .confirmDanger {
+    color: #1d0d0b;
+  }
+}

@@ -2,7 +2,7 @@ import type { RequestHandler } from 'express';
 import jwt from 'jsonwebtoken';
 import { ROLES, type Role } from '@code-vault/shared';
 import { TOKEN_ALGORITHM, jwtSecret } from '../auth/tokens.js';
-import { RevokedToken } from '../models/index.js';
+import { RevokedToken, User } from '../models/index.js';
 
 /** Who is calling, from their login token. Always use this for the owner, never the request body. */
 export type AuthUser = {
@@ -71,9 +71,13 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
     return fail(unauthorized('Invalid token'));
   }
 
-  // A logged-out token is refused, even though its signature and expiry are still fine.
+  // A logged-out token is refused, even though its signature and expiry are still fine. So is a
+  // token for an account that was deleted (from another device, say): it must not add data for
+  // an account that no longer exists. Both are lookups by index, run together.
   // (A database error here is a real server fault: Express sends it to the error handler as a 500.)
-  if (await RevokedToken.exists({ jti })) return fail(unauthorized('Logged out. Please log in again.'));
+  const [revoked, account] = await Promise.all([RevokedToken.exists({ jti }), User.exists({ _id: sub })]);
+  if (revoked) return fail(unauthorized('Logged out. Please log in again.'));
+  if (!account) return fail(unauthorized('This account no longer exists'));
 
   req.user = { id: sub, email, role, jti, expiresAt: new Date(exp * 1000) };
   next();

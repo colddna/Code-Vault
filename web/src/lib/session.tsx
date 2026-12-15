@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import type { User } from "@code-vault/shared";
 import { apiFetch } from "./api";
-import { getServerSession, getSession, saveSession, subscribe, type Session } from "./sessionStore";
+import { getServerSession, getSession, leaveNotice, saveSession, subscribe, type Session } from "./sessionStore";
 
 export type { Session };
 
@@ -14,6 +14,8 @@ type SessionContextValue = {
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, password: string) => Promise<void>;
   logout: () => void;
+  /** Deletes the account and everything in it on the server, then logs out. Throws if the server refuses. */
+  deleteAccount: () => Promise<void>;
   continueAsGuest: () => void;
 };
 
@@ -50,11 +52,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     saveSession({ mode: "out" });
   }, []);
 
+  // The server deletes the account, its topics and entries, and refuses its tokens from then on.
+  // Only after it says so is the browser logged out, with a message waiting on the login page.
+  const deleteAccount = useCallback(async () => {
+    const current = getSession();
+    if (current.mode !== "user") return;
+    await apiFetch("/api/profile", { method: "DELETE", token: current.token });
+    leaveNotice("Your account and everything in it were deleted.");
+    saveSession({ mode: "out" });
+  }, []);
+
   const continueAsGuest = useCallback(() => saveSession({ mode: "guest" }), []);
 
   const value = useMemo(
-    () => ({ session, canEdit: session.mode === "user", login, signup, logout, continueAsGuest }),
-    [session, login, signup, logout, continueAsGuest],
+    () => ({ session, canEdit: session.mode === "user", login, signup, logout, deleteAccount, continueAsGuest }),
+    [session, login, signup, logout, deleteAccount, continueAsGuest],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

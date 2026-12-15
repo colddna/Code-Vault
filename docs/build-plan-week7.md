@@ -117,6 +117,7 @@ Things Week 6 did that work, but that I would do differently now. Login stays th
 | PUT | `/api/profile/avatar` | Yes | Upload a profile picture (PNG, JPEG or WebP, 512 KB max) |
 | GET | `/api/profile/avatar` | Yes | My profile picture |
 | DELETE | `/api/profile/avatar` | Yes | Remove my profile picture |
+| DELETE | `/api/profile` | Yes | Delete my account and everything in it |
 
 Request bodies, responses and error codes for each route are in `api-design.md`.
 

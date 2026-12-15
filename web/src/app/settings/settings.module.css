@@ -107,3 +107,22 @@
 .swatch[data-swatch="system"] {
   background: linear-gradient(135deg, #f6f5f1 0 50%, #121317 50%);
 }
+
+/* Delete account: a red-edged card. */
+.dangerCard {
+  border-color: var(--danger);
+}
+
+/* The sentence and the button on one line, wrapping on a narrow screen. */
+.dangerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dangerText {
+  margin: 0;
+  color: var(--muted);
+}
