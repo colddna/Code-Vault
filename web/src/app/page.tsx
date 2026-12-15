@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
-import { useSession } from "@/lib/session";
 import { entryCount, useEntries, useTopics, useVaultAccess } from "@/lib/vault";
 import { EntryGrid } from "@/components/entries/EntryGrid";
 import { StatusBox } from "@/components/ui/StatusBox";
@@ -11,11 +10,9 @@ import styles from "./page.module.css";
 
 /** Library, the home page: the topics at a glance, then the most recently updated entries. */
 export default function LibraryPage() {
-  const { session } = useSession();
   const { canEdit } = useVaultAccess();
   const topics = useTopics();
   const recent = useEntries();
-  const firstName = session.mode === "user" ? session.user.name.split(" ")[0] : null;
 
   // The website's first call to the API, kept as a small health check at the bottom right of the page.
   const health = useQuery({
@@ -28,10 +25,10 @@ export default function LibraryPage() {
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>Library</p>
-          <h1 className={styles.title}>{firstName ? `Hi, ${firstName}` : "The showcase vault"}</h1>
+          <h1 className={styles.title}>{canEdit ? "Your Vault" : "The showcase vault"}</h1>
           <p className={styles.lead}>
             {canEdit
-              ? "Everything you've learned: the code, and the prompts that got you there. Search from the panel on the left."
+              ? "Everything: The Code, The Prompts, The Notes"
               : "A read-only tour of one student's course notes. Search from the panel on the left, open any entry, and copy the code."}
           </p>
         </div>
