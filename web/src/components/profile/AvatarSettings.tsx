@@ -10,7 +10,8 @@ export function AvatarSettings({ name }: { name: string }) {
   const avatar = useAvatar();
   const { upload, remove } = useAvatarActions();
   const input = useRef<HTMLInputElement>(null);
-  const busy = upload.isPending || remove.isPending;
+  // While the saved picture is still loading, the buttons wait: we don't know yet if there is one.
+  const busy = upload.isPending || remove.isPending || avatar.isPending;
   const hasPicture = Boolean(avatar.data);
   const error = upload.error ?? remove.error;
 
@@ -53,8 +54,22 @@ export function AvatarSettings({ name }: { name: string }) {
           tabIndex={-1}
           aria-label="Choose a profile picture"
         />
-        <p className={styles.hint}>PNG, JPEG or WebP, up to 5 MB. It&apos;s cropped to a square, and only you can see it.</p>
-        {avatar.error && <p className={styles.error}>{avatar.error.message}</p>}
+        <p className={styles.hint}>
+          PNG, JPEG or WebP, up to 5 MB. It&apos;s cropped to a square, and only you can see it.
+        </p>
+        {avatar.isPending && (
+          <p className={styles.hint} role="status">
+            Loading your picture…
+          </p>
+        )}
+        {avatar.isError && (
+          <p className={styles.error} role="alert">
+            {avatar.error.message}{" "}
+            <button type="button" className="btn btn-small" onClick={() => avatar.refetch()}>
+              Retry
+            </button>
+          </p>
+        )}
         {error && (
           <p className={styles.error} role="alert">
             {error.message}
