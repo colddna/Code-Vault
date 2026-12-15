@@ -1,10 +1,13 @@
+"use client";
+
 import Link from "next/link";
 import type { EntryCard } from "@code-vault/shared";
-import { formatDate } from "@/lib/formatDate";
+import { useEntryDate } from "@/lib/useEntryDate";
 import styles from "../ui/ui.module.css";
 
 /** Entry cards: language and topic, title, the first lines of the code, then the date and tags. Each opens its entry. */
 export function EntryGrid({ entries, showTopic = true }: { entries: EntryCard[]; showTopic?: boolean }) {
+  const shownDate = useEntryDate();
   return (
     <ul className={styles.grid}>
       {entries.map((e) => (
@@ -17,8 +20,8 @@ export function EntryGrid({ entries, showTopic = true }: { entries: EntryCard[];
             <span className={styles.cardTitle}>{e.title}</span>
             <code className={styles.preview}>{e.preview}</code>
             <span className={styles.tags}>
-              <time className={styles.tag} dateTime={e.date.slice(0, 10)}>
-                {formatDate(e.date)}
+              <time className={styles.tag} dateTime={shownDate(e.date).iso}>
+                {shownDate(e.date).text}
               </time>
               {e.tags.map((t) => (
                 <span key={t} className={styles.tag}>

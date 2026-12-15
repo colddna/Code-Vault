@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
-import { formatDate } from "@/lib/formatDate";
+import { useEntryDate } from "@/lib/useEntryDate";
 import { useEntry, useEntryActions, useVaultAccess } from "@/lib/vault";
 import { CodeBlock } from "@/components/ui/CodeBlock";
 import { CopyButton } from "@/components/ui/CopyButton";
@@ -20,6 +20,7 @@ export default function EntryPage() {
   const { remove } = useEntryActions();
   const router = useRouter();
   const [asking, setAsking] = useState(false);
+  const shownDate = useEntryDate();
 
   if (entry.isPending) return <StatusBox kind="loading">Loading entry…</StatusBox>;
   if (entry.isError) {
@@ -72,7 +73,7 @@ export default function EntryPage() {
           <h1 className={styles.title}>{e.title}</h1>
           <p className={styles.meta}>
             <span className={styles.lang}>{e.language}</span>
-            <span>{formatDate(e.date)}</span>
+            <time dateTime={shownDate(e.date).iso}>{shownDate(e.date).text}</time>
           </p>
         </div>
         {canEdit && (
