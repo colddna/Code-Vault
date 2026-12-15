@@ -2,7 +2,7 @@ import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { User } from '../src/models/index.js';
-import { clearWeatherCache } from '../src/lib/weather.js';
+import { clearWeatherCache, withUsCountry } from '../src/lib/weather.js';
 import { clearTestDb, connectTestDb, disconnectTestDb } from './testDb.js';
 import { signUp } from './helpers.js';
 
@@ -117,6 +117,44 @@ describe('the city', () => {
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: 'City not found. Try adding the country, like "Paris, FR".' });
     expect((await getLocation(auth)).body.location.name).toBe('Austin');
+  });
+
+  it('"City, ST" with a US state code: tries again in the US when the first search finds nothing', async () => {
+    const { auth } = await signUp(app, 'Sam');
+    // Like the real service: "Austin, TX" (TX read as a country) finds nothing; "Austin, TX, US" finds Austin.
+    fetchMock.mockImplementation((url: string) =>
+      fakeResponse(new URL(url).searchParams.get('q') === 'Austin, TX, US' ? { body: [AUSTIN] } : { body: [] }),
+    );
+    const res = await setCity(auth, { city: 'Austin, TX' });
+    expect(res.status).toBe(200);
+    expect(res.body.location).toMatchObject({ name: 'Austin', region: 'Texas', country: 'US' });
+    const searched = fetchMock.mock.calls.map(([url]) => new URL(String(url)).searchParams.get('q'));
+    expect(searched).toEqual(['Austin, TX', 'Austin, TX, US']);
+  });
+
+  it('searches exactly what was typed first: "Toronto, CA" stays in Canada, with one call', async () => {
+    const { auth } = await signUp(app, 'Sam');
+    geoAnswer = { body: [{ name: 'Toronto', state: 'Ontario', country: 'CA', lat: 43.65, lon: -79.38 }] };
+    const res = await setCity(auth, { city: 'Toronto, CA' });
+    expect(res.body.location).toMatchObject({ name: 'Toronto', country: 'CA' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a state-code search found nowhere: 400 after both tries', async () => {
+    const { auth } = await signUp(app, 'Sam');
+    geoAnswer = { body: [] };
+    const res = await setCity(auth, { city: 'Nowhereville, TX' });
+    expect(res.status).toBe(400);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('only adds ", US" after a real two-letter state code', () => {
+    expect(withUsCountry('Merced, CA')).toBe('Merced, CA, US');
+    expect(withUsCountry('  modesto ,  ca ')).toBe('modesto, ca, US');
+    expect(withUsCountry('Washington, DC')).toBe('Washington, DC, US');
+    for (const text of ['Merced', 'Paris, FR', 'Austin, TX, US', 'London, GB', ', TX', 'Austin, Texas']) {
+      expect(withUsCountry(text)).toBeNull();
+    }
   });
 
   it('DELETE forgets the city', async () => {

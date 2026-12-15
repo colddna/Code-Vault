@@ -49,17 +49,43 @@ async function callOpenWeather(path: string, params: Record<string, string>): Pr
   }
 }
 
-/** Turns "Austin, TX, US" into the one place that matches best, or null if nothing does. */
-export async function findCity(text: string): Promise<Place | null> {
+// The 50 states plus DC, by their two-letter codes.
+const US_STATES = new Set(
+  ('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM ' +
+    'NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY').split(' '),
+);
+
+/**
+ * OpenWeatherMap reads "City, XX" as a country code, so "Austin, TX" finds nothing and
+ * "Merced, CA" looks in Canada. When the last part is a US state code, this is the same
+ * search with ", US" added; otherwise null.
+ */
+export function withUsCountry(text: string): string | null {
+  const parts = text.split(',').map((p) => p.trim());
+  return parts.length === 2 && parts[0] && US_STATES.has(parts[1]!.toUpperCase()) ? `${parts[0]}, ${parts[1]}, US` : null;
+}
+
+async function lookUp(text: string): Promise<Record<string, unknown> | undefined> {
   const places = await callOpenWeather('/geo/1.0/direct', { q: text, limit: '1' });
   const place = Array.isArray(places) ? (places[0] as Record<string, unknown> | undefined) : undefined;
-  if (!place || typeof place.lat !== 'number' || typeof place.lon !== 'number') return null;
+  return place && typeof place.lat === 'number' && typeof place.lon === 'number' ? place : undefined;
+}
+
+/**
+ * Turns "Austin, TX, US" into the one place that matches best, or null if nothing does.
+ * Searches exactly what was typed first, so "Toronto, CA" still finds Canada; if that finds
+ * nothing and it ends in a US state code ("Austin, TX"), it tries again in the US.
+ */
+export async function findCity(text: string): Promise<Place | null> {
+  const usText = withUsCountry(text);
+  const place = (await lookUp(text)) ?? (usText ? await lookUp(usText) : undefined);
+  if (!place) return null;
   return {
     name: String(place.name ?? text).slice(0, 100),
     ...(typeof place.state === 'string' ? { region: place.state.slice(0, 100) } : {}),
     ...(typeof place.country === 'string' ? { country: place.country.slice(0, 2) } : {}),
-    lat: place.lat,
-    lon: place.lon,
+    lat: place.lat as number,
+    lon: place.lon as number,
   };
 }
 
