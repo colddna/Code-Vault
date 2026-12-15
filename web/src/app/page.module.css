@@ -1,4 +1,4 @@
-﻿.header {
+.header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -81,6 +81,45 @@
 .topicCard span {
   color: var(--muted);
   font-size: 13px;
+}
+
+/* "+ New Topic": the last card in the row, dashed, the same size as a topic card. */
+.newTopicCard {
+  width: 100%;
+  height: 100%;
+  min-height: 78px;
+  padding: 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.newTopicCard:hover,
+.newTopicCard:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.newTopicForm {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.newTopicForm input {
+  width: 100%;
+}
+
+.newTopicButtons {
+  display: flex;
+  gap: 8px;
 }
 
 .meta {

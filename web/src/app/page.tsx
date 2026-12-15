@@ -6,6 +6,7 @@ import { apiFetch } from "@/lib/api";
 import { entryCount, useEntries, useTopics, useVaultAccess } from "@/lib/vault";
 import { EntryGrid } from "@/components/entries/EntryGrid";
 import { StatusBox } from "@/components/ui/StatusBox";
+import { NewTopicCard } from "@/components/topics/NewTopicCard";
 import styles from "./page.module.css";
 
 /** Library, the home page: the topics at a glance, then the most recently updated entries. */
@@ -13,6 +14,7 @@ export default function LibraryPage() {
   const { canEdit } = useVaultAccess();
   const topics = useTopics();
   const recent = useEntries();
+  const hasTopics = (topics.data?.length ?? 0) > 0;
 
   // The website's first call to the API, kept as a small health check at the bottom right of the page.
   const health = useQuery({
@@ -32,11 +34,6 @@ export default function LibraryPage() {
               : "A read-only tour of one student's course notes. Search from the panel on the left, open any entry, and copy the code."}
           </p>
         </div>
-        {canEdit && (
-          <Link href="/entries/new" className="btn btn-primary">
-            + New entry
-          </Link>
-        )}
       </header>
 
       <h2 className={styles.sectionTitle}>Topics</h2>
@@ -46,24 +43,24 @@ export default function LibraryPage() {
           {topics.error.message}
         </StatusBox>
       )}
-      {topics.data?.length === 0 && (
-        <StatusBox kind="empty">
-          {canEdit ? 'No topics yet. Add one with "+ Add topic" in the sidebar.' : "No topics yet."}
-        </StatusBox>
-      )}
-      {topics.data && topics.data.length > 0 && (
-        <>
-          <ul className={styles.topicCards}>
-            {topics.data.map((t) => (
-              <li key={t._id}>
-                <Link href={`/topics/${t._id}`} className={styles.topicCard}>
-                  <strong>{t.name}</strong>
-                  <span>{entryCount(t.entryCount)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
+      {topics.data?.length === 0 && !canEdit && <StatusBox kind="empty">No topics yet.</StatusBox>}
+      {/* A logged-in user always has the "+ New Topic" card last; with no topics it's the only card. */}
+      {topics.data && (topics.data.length > 0 || canEdit) && (
+        <ul className={styles.topicCards}>
+          {topics.data.map((t) => (
+            <li key={t._id}>
+              <Link href={`/topics/${t._id}`} className={styles.topicCard}>
+                <strong>{t.name}</strong>
+                <span>{entryCount(t.entryCount)}</span>
+              </Link>
+            </li>
+          ))}
+          {canEdit && (
+            <li>
+              <NewTopicCard />
+            </li>
+          )}
+        </ul>
       )}
 
       <h2 className={styles.sectionTitle}>Recently updated</h2>
@@ -77,14 +74,20 @@ export default function LibraryPage() {
         <StatusBox
           kind="empty"
           action={
-            canEdit && (
+            // An entry needs a topic, so the button waits until there is one.
+            canEdit &&
+            hasTopics && (
               <Link href="/entries/new" className="btn btn-primary btn-small">
                 + Add your first entry
               </Link>
             )
           }
         >
-          {canEdit ? "No entries yet. Add your first one." : "The showcase vault is empty right now."}
+          {!canEdit
+            ? "The showcase vault is empty right now."
+            : hasTopics
+              ? "No entries yet. Add your first one."
+              : 'No entries yet. Start with "+ New Topic" above.'}
         </StatusBox>
       )}
       {recent.data && recent.data.length > 0 && <EntryGrid entries={recent.data} />}
