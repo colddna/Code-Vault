@@ -1,6 +1,6 @@
 # Data Model: Code Vault
 
-Code Vault stores its data in MongoDB Atlas (database `code-vault`) through Mongoose. There are four collections: **users**, **topics**, **entries** and **revokedtokens**. The diagram is in `data-model.excalidraw`.
+Code Vault stores its data in MongoDB Atlas (database `code-vault-w7`) through Mongoose. There are four collections: **users**, **topics**, **entries** and **revokedtokens**. The diagram is in `data-model.excalidraw`.
 
 ```
 User ─1──────many─▶ Topic ─1──────many─▶ Entry
