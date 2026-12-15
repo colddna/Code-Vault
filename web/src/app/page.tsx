@@ -17,7 +17,7 @@ export default function LibraryPage() {
   const recent = useEntries();
   const firstName = session.mode === "user" ? session.user.name.split(" ")[0] : null;
 
-  // The website's first call to the API, kept as a small health check under the heading.
+  // The website's first call to the API, kept as a small health check at the bottom right of the page.
   const health = useQuery({
     queryKey: ["health"],
     queryFn: ({ signal }) => apiFetch<{ ok: boolean }>("/api/health", { signal }),
@@ -34,12 +34,6 @@ export default function LibraryPage() {
               ? "Everything you've learned: the code, and the prompts that got you there. Search from the panel on the left."
               : "A read-only tour of one student's course notes. Search from the panel on the left, open any entry, and copy the code."}
           </p>
-          {health.isSuccess && (
-            <p className={styles.meta} role="status">
-              API connected
-            </p>
-          )}
-          {health.isError && <p className={styles.inlineError}>API not reachable: {health.error.message}</p>}
         </div>
         {canEdit && (
           <Link href="/entries/new" className="btn btn-primary">
@@ -97,6 +91,25 @@ export default function LibraryPage() {
         </StatusBox>
       )}
       {recent.data && recent.data.length > 0 && <EntryGrid entries={recent.data} />}
+
+      {/* A small status pill at the bottom right of the page, after everything else (it scrolls with
+          the page): grey while checking, green when connected, red with Retry when not. */}
+      <div className={styles.apiFooter}>
+        <p className={styles.apiStatus} data-state={health.status} role="status">
+          <span className={styles.apiDot} aria-hidden="true" />
+          {health.isPending && "Checking the API…"}
+          {health.isSuccess && "API connected"}
+          {health.isError && (
+            <>
+              API not reachable
+              <span className={styles.apiReason}>{health.error.message}</span>
+              <button type="button" className={styles.apiRetry} onClick={() => health.refetch()}>
+                Retry
+              </button>
+            </>
+          )}
+        </p>
+      </div>
     </>
   );
 }
