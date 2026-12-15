@@ -6,7 +6,7 @@ import { LIMITS, topicCreateSchema } from "@code-vault/shared";
 import { useTopicActions } from "@/lib/vault";
 import styles from "./KnowledgePanel.module.css";
 
-/** "+ Add topic" at the bottom of the sidebar (logged-in users only). The new topic opens straight away. */
+/** "+ New Topic" at the bottom of the sidebar (logged-in users only). The new topic opens straight away. */
 export function AddTopic() {
   const { create } = useTopicActions();
   const router = useRouter();
@@ -41,7 +41,7 @@ export function AddTopic() {
   if (!adding) {
     return (
       <button className={styles.addTopic} onClick={() => setAdding(true)}>
-        + Add topic
+        + New Topic
       </button>
     );
   }

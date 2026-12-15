@@ -117,7 +117,7 @@ export function EntryForm({ initial, submitLabel, cancelHref, onSubmit, saving, 
         )}
         {topics.data?.length === 0 && (
           <span className={styles.hint} role="status">
-            You don&apos;t have any topics yet. Add one with &quot;+ Add topic&quot; in the sidebar first.
+            You don&apos;t have any topics yet. Add one with &quot;+ New Topic&quot; in the sidebar first.
           </span>
         )}
       </label>
