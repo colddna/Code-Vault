@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { LANGUAGES, LIMITS } from '../limits.js';
-import { objectId } from './common.js';
+import { hasAField, NOTHING_TO_UPDATE, objectId } from './common.js';
 
 const { entry } = LIMITS;
 
@@ -91,7 +91,8 @@ export const entryUpdateSchema = z
     tags: fields.tags,
     date: fields.date,
   })
-  .partial();
+  .partial()
+  .refine(hasAField, NOTHING_TO_UPDATE);
 export type EntryUpdateInput = z.input<typeof entryUpdateSchema>;
 export type EntryUpdateData = z.output<typeof entryUpdateSchema>;
 

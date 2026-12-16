@@ -122,6 +122,19 @@ describe('PUT /api/topics/:id', () => {
     expect(res.body).toMatchObject({ name: 'EXPO', description: 'Phones' });
   });
 
+  it.each([
+    ['an empty body', {}],
+    ['only a misspelled field', { nmae: 'x' }],
+    ['only operators and fields it can’t set', { $set: { userId: MISSING_ID }, userId: MISSING_ID, order: 99 }],
+  ])('refuses %s with 400, and changes nothing', async (_label, body) => {
+    const { auth } = await signUp(app);
+    const [expo] = await list(auth);
+    const res = await update(auth, expo!._id, body);
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'Send at least one field to change' });
+    expect((await list(auth))[0]).toEqual(expo);
+  });
+
   it('lets a topic change the case of its own name', async () => {
     const { auth } = await signUp(app);
     const [expo] = await list(auth);

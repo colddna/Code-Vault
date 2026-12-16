@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { LIMITS } from '../limits.js';
-import { objectId } from './common.js';
+import { hasAField, NOTHING_TO_UPDATE, objectId } from './common.js';
 
 const { topic } = LIMITS;
 
@@ -24,7 +24,8 @@ export const topicUpdateSchema = z
     name: z.string('Name must be text').trim().min(1, 'Name cannot be empty').max(topic.nameMax, nameMax),
     description,
   })
-  .partial();
+  .partial()
+  .refine(hasAField, NOTHING_TO_UPDATE);
 export type TopicUpdateInput = z.infer<typeof topicUpdateSchema>;
 
 /** PUT /api/topics/order: every one of my topic ids, once each, in the new sidebar order. */

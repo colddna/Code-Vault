@@ -202,6 +202,9 @@ describe('PUT /api/entries/:id', () => {
     ['empty code', { code: '' }, 'Code cannot be empty'],
     ['a topic that does not exist', { topicId: MISSING_ID }, 'That topic does not exist'],
     ['a bad date', { date: '2026-13-01' }, 'date must be a valid date'],
+    ['an empty body', {}, 'Send at least one field to change'],
+    ['only a misspelled field', { titel: 'x' }, 'Send at least one field to change'],
+    ['only operators and fields it can’t set', { $set: { userId: MISSING_ID }, $unset: { code: 1 }, userId: MISSING_ID }, 'Send at least one field to change'],
   ])('refuses %s with 400, and changes nothing', async (_label, body, message) => {
     const { auth, expo } = await userWithTopic();
     const created = (await create(auth, valid(expo._id))).body as EntryJson;

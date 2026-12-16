@@ -259,6 +259,7 @@ Renames a topic or changes its description. Send only the fields to change.
 |---|---|
 | 400 | `Invalid ID format` |
 | 400 | `Name cannot be empty` |
+| 400 | `Send at least one field to change` (an empty body, or only fields a topic doesn't have) |
 | 404 | `Topic not found` (also when it belongs to someone else) |
 | 409 | `You already have a topic with that name` |
 
@@ -364,7 +365,7 @@ Changes an entry. Send only the fields to change; the rules are the same as for 
 
 **Response 200:** the updated Entry.
 
-**Errors:** the same as POST, plus 400 `Invalid ID format`, 400 `Title cannot be empty` / `Code cannot be empty`, 404 `Entry not found`.
+**Errors:** the same as POST, plus 400 `Invalid ID format`, 400 `Title cannot be empty` / `Code cannot be empty`, 400 `Send at least one field to change` (an empty body, or only fields an entry doesn't have: unknown fields are dropped first), 404 `Entry not found`.
 
 ### DELETE /api/entries/:id
 Login: Yes
