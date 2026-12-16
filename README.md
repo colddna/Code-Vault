@@ -23,7 +23,7 @@ This is the Week 7 rebuild of Code Vault, put together one piece at a time: each
 - [Data model](https://github.com/colddna/Code-Vault/blob/main/docs/data-model.md) and its [diagram](https://github.com/colddna/Code-Vault/blob/main/docs/data-model.excalidraw)
 - [System diagram](https://github.com/colddna/Code-Vault/blob/main/docs/system-diagram.excalidraw)
 - [Component tree](https://github.com/colddna/Code-Vault/blob/main/docs/component-tree.excalidraw)
-- [Security review](https://github.com/colddna/Code-Vault/blob/main/docs/security-review.md)
+- [Security review](https://github.com/colddna/Code-Vault/blob/main/SECURITY-REVIEW.md)
 - [Future improvements](https://github.com/colddna/Code-Vault/blob/main/FUTURE.md): what was parked, and why
 
 GitHub shows `.excalidraw` files as text. To see the drawing, download the file and open it at [excalidraw.com](https://excalidraw.com) (Menu → Open), or with the Excalidraw extension for VS Code.
