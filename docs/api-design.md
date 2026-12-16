@@ -48,6 +48,7 @@ Server errors never include details. The real error is written to the server log
 | `POST /api/auth/login` | 5 a minute | IP address |
 | `PUT /api/weather/location` | 10 a minute | Account |
 | `GET /api/weather` | 30 a minute | Account |
+| `PUT /api/profile/password` | 5 a minute | Account |
 | `PUT /api/profile/avatar` | 10 a minute | Account |
 
 Limited responses include `RateLimit` and `RateLimit-Policy` headers saying when to try again.
@@ -465,6 +466,49 @@ Current weather for the saved city, cached for 10 minutes.
 ## Profile
 
 All profile routes need a login and only ever touch the caller's own account and picture.
+
+### PUT /api/profile
+Login: Yes
+
+Changes the account's name. The email can't be changed (it's what you log in with); `email`, `role` and any other field in the body are ignored.
+
+**Body**
+```json
+{ "name": "Samantha" }
+```
+
+**Response 200**
+```json
+{ "user": { "id": "66f0…", "email": "sam@example.com", "name": "Samantha", "role": "user" } }
+```
+
+**Errors:** 400 `Name is required`, 400 `Name must be 60 characters or fewer`.
+
+### PUT /api/profile/password
+Login: Yes. Rate limit: 5 a minute per account.
+
+Changes the password. Needs the current one, so someone at a computer left logged in can't take over the account. **Every other login token for the account stops working** (each token carries the account's token version, which this raises), so other devices are logged out; this one gets a new token in the answer and should use it from now on.
+
+**Body**
+```json
+{ "currentPassword": "password123", "newPassword": "a-new-password" }
+```
+
+**Response 200**
+```json
+{ "message": "Password changed", "token": "eyJ…", "user": { "id": "66f0…", "email": "sam@example.com", "name": "Sam", "role": "user" } }
+```
+
+**Errors**
+| Status | Message |
+|---|---|
+| 400 | `Current password is incorrect` (a 400, not a 401: the login itself is still good) |
+| 400 | `Current password is required`, `New password is required` |
+| 400 | `New password must be at least 8 characters`, `New password must be 72 characters or fewer` |
+| 400 | `New password must be different from the current one` |
+| 429 | `Too many attempts. Please wait a minute and try again.` |
+
+An old token used after the change gets 401 `Your password was changed. Please log in again.`
 
 ### PUT /api/profile/avatar
 Login: Yes. Rate limit: 10 a minute per account.

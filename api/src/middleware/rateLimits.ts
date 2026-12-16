@@ -38,6 +38,8 @@ export const loginLimit = perMinute(5, TOO_MANY_ATTEMPTS);
 export const cityLookupLimit = perMinute(10, 'Too many city lookups. Please wait a minute and try again.', true);
 /** GET /api/weather */
 export const weatherLimit = perMinute(30, 'Too many weather requests. Please wait a minute and try again.', true);
+/** PUT /api/profile/password: slows down guessing the current password from a logged-in session. */
+export const passwordChangeLimit = perMinute(5, TOO_MANY_ATTEMPTS, true);
 /** PUT /api/profile/avatar */
 export const avatarUploadLimit = perMinute(10, 'Too many uploads. Please wait a minute and try again.', true);
 

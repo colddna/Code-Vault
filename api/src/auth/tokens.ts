@@ -9,7 +9,10 @@ export const TOKEN_LIFETIME = '1d';
 /** The only algorithm tokens are signed with, and (in requireAuth) the only one accepted. */
 export const TOKEN_ALGORITHM = 'HS256';
 
-type SavedUser = Pick<UserDoc, 'email' | 'name' | 'role'> & { _id: { toString(): string } };
+type SavedUser = Pick<UserDoc, 'email' | 'name' | 'role'> & {
+  _id: { toString(): string };
+  tokenVersion?: number | null;
+};
 
 /**
  * The JWT secret, read when it's needed. A missing secret is the server's misconfiguration,
@@ -23,7 +26,8 @@ export function jwtSecret(): string {
 
 /** Signs a login token for this user. jwtid gives every token its own id, so logout can end one session. */
 export function signToken(user: SavedUser): string {
-  return jwt.sign({ email: user.email, role: user.role }, jwtSecret(), {
+  // ver: the account's token version (see User.tokenVersion). A password change makes it stale.
+  return jwt.sign({ email: user.email, role: user.role, ver: user.tokenVersion ?? 0 }, jwtSecret(), {
     algorithm: TOKEN_ALGORITHM,
     subject: user._id.toString(),
     expiresIn: TOKEN_LIFETIME,

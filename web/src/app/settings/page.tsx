@@ -5,7 +5,7 @@ import { useSession } from "@/lib/session";
 import { AvatarSettings } from "@/components/profile/AvatarSettings";
 import { WeatherSettings } from "@/components/weather/WeatherSettings";
 import { ThemePicker } from "@/components/settings/ThemePicker";
-import { DeleteAccount } from "@/components/settings/DeleteAccount";
+import { EditAccount } from "@/components/settings/EditAccount";
 import styles from "./settings.module.css";
 
 /** Settings: opened by clicking your name at the bottom of the sidebar. Guests can use it too. */
@@ -25,12 +25,8 @@ export default function SettingsPage() {
           Account
         </h2>
         {user ? (
-          <dl className={styles.details}>
-            <dt>Name</dt>
-            <dd>{user.name}</dd>
-            <dt>Email</dt>
-            <dd>{user.email}</dd>
-          </dl>
+          // Name, email, "Edit account" (name and password), and Delete account inside it.
+          <EditAccount user={user} />
         ) : (
           <p className={styles.muted}>
             You&apos;re browsing as a guest. <Link href="/signup">Sign up</Link> to build your own vault, or{" "}
@@ -62,14 +58,6 @@ export default function SettingsPage() {
         <ThemePicker labelledBy="theme-heading" />
       </section>
 
-      {user && (
-        <section className={`${styles.card} ${styles.dangerCard}`} aria-labelledby="delete-heading">
-          <h2 id="delete-heading" className={styles.cardTitle}>
-            Delete account
-          </h2>
-          <DeleteAccount />
-        </section>
-      )}
     </>
   );
 }

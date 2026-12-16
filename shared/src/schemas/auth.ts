@@ -40,3 +40,38 @@ export const loginSchema = z.object({
   password: z.string('Email and password are required').min(1, 'Email and password are required'),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
+
+// The same name and password rules as signup, with messages for one field at a time.
+const nameRule = z
+  .string('Name is required')
+  .trim()
+  .min(1, 'Name is required')
+  .max(user.nameMax, `Name must be ${user.nameMax} characters or fewer`);
+
+const newPasswordRule = z
+  .string('New password is required')
+  .min(1, 'New password is required')
+  .min(user.passwordMin, `New password must be at least ${user.passwordMin} characters`)
+  .refine(
+    (p) => byteLength(p) <= user.passwordMaxBytes,
+    `New password must be ${user.passwordMaxBytes} characters or fewer`,
+  );
+
+/** PUT /api/profile: change the account's name. Any other field (email, role…) is dropped. */
+export const profileUpdateSchema = z.object({ name: nameRule });
+export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
+
+/**
+ * PUT /api/profile/password. The current password proves it's really the owner, not someone
+ * at a computer left logged in. The new one follows the signup rules and must be different.
+ */
+export const passwordChangeSchema = z
+  .object({
+    currentPassword: z.string('Current password is required').min(1, 'Current password is required'),
+    newPassword: newPasswordRule,
+  })
+  .refine((d) => d.newPassword !== d.currentPassword, {
+    message: 'New password must be different from the current one',
+    path: ['newPassword'],
+  });
+export type PasswordChangeInput = z.infer<typeof passwordChangeSchema>;

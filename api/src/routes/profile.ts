@@ -1,13 +1,58 @@
 import express, { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import { passwordChangeSchema, profileUpdateSchema } from '@code-vault/shared';
 import { Entry, Topic, User } from '../models/index.js';
 import { requireAuth } from '../middleware/requireAuth.js';
-import { avatarUploadLimit } from '../middleware/rateLimits.js';
+import { avatarUploadLimit, passwordChangeLimit } from '../middleware/rateLimits.js';
+import { publicUser, signToken } from '../auth/tokens.js';
+import { validate } from '../lib/validate.js';
 import { detectImageType, IMAGE_TYPES } from '../lib/imageType.js';
 
 // /api/profile: see docs/api-design.md, "Profile". Every route needs a login, and only ever
 // touches the caller's own account: it always comes from the token.
 export const profileRouter = Router();
 profileRouter.use(requireAuth);
+
+// PUT /api/profile   body: { name }   Changes the account's name. Email and role can't be changed here.
+profileRouter.put('/', async (req, res) => {
+  const input = validate(profileUpdateSchema, req.body);
+  if (!input.ok) {
+    res.status(400).json({ error: input.error });
+    return;
+  }
+  const user = await User.findByIdAndUpdate(req.user!.id, { name: input.data.name }, { new: true, runValidators: true });
+  // A valid token for an account that was deleted a moment ago.
+  if (!user) {
+    res.status(401).json({ error: 'Invalid token' });
+    return;
+  }
+  res.json({ user: publicUser(user) });
+});
+
+// PUT /api/profile/password   body: { currentPassword, newPassword }
+// A wrong current password is a 400, not a 401: a 401 means "your login is no good", and the
+// website logs out on it. After a change, every older token is refused (User.tokenVersion), so
+// other devices are logged out; this one gets a new token in the answer.
+profileRouter.put('/password', passwordChangeLimit, async (req, res) => {
+  const input = validate(passwordChangeSchema, req.body);
+  if (!input.ok) {
+    res.status(400).json({ error: input.error });
+    return;
+  }
+  const user = await User.findById(req.user!.id);
+  if (!user) {
+    res.status(401).json({ error: 'Invalid token' });
+    return;
+  }
+  if (!(await bcrypt.compare(input.data.currentPassword, user.password))) {
+    res.status(400).json({ error: 'Current password is incorrect' });
+    return;
+  }
+  user.password = input.data.newPassword; // hashed by the model's pre-save hook
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+  await user.save();
+  res.json({ message: 'Password changed', token: signToken(user), user: publicUser(user) });
+});
 
 /**
  * The website crops and shrinks the picture to 256×256 first (about 20–60 KB), so 512 KB leaves

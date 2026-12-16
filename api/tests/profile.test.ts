@@ -227,3 +227,105 @@ describe('DELETE /api/profile: deleting my account', () => {
     expect((await deleteAccount(auth)).status).toBe(401);
   });
 });
+
+describe('PUT /api/profile (change name)', () => {
+  const rename = (auth: string, body: object) => request(app).put('/api/profile').set('Authorization', auth).send(body);
+
+  it('changes the name and answers with the updated user', async () => {
+    const { auth, user } = await signUp(app, 'Sam');
+    const res = await rename(auth, { name: '  Samantha  ' });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ user: { ...user, name: 'Samantha' } });
+    expect((await User.findById(user.id))!.name).toBe('Samantha');
+  });
+
+  it('ignores email and role in the body', async () => {
+    const { auth, user } = await signUp(app, 'Sam');
+    const res = await rename(auth, { name: 'Sam', email: 'other@example.com', role: 'admin' });
+    expect(res.body.user).toEqual(user);
+  });
+
+  it.each([
+    ['an empty name', { name: '  ' }, 'Name is required'],
+    ['no name', {}, 'Name is required'],
+    ['a name that is not text', { name: { $ne: null } }, 'Name is required'],
+    ['a name over 60 characters', { name: 'x'.repeat(61) }, 'Name must be 60 characters or fewer'],
+  ])('refuses %s with 400, and changes nothing', async (_label, body, message) => {
+    const { auth, user } = await signUp(app, 'Sam');
+    const res = await rename(auth, body);
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: message });
+    expect((await User.findById(user.id))!.name).toBe('Sam');
+  });
+
+  it('needs a login', async () => {
+    expect((await request(app).put('/api/profile').send({ name: 'x' })).status).toBe(401);
+  });
+});
+
+describe('PUT /api/profile/password', () => {
+  const change = (auth: string, body: object) =>
+    request(app).put('/api/profile/password').set('Authorization', auth).send(body);
+  const login = (email: string, password: string) => request(app).post('/api/auth/login').send({ email, password });
+  const topics = (auth: string) => request(app).get('/api/topics').set('Authorization', auth);
+
+  it('changes the password: the new one logs in, the old one no longer does', async () => {
+    const { auth, user } = await signUp(app, 'Sam');
+    const res = await change(auth, { currentPassword: 'password123', newPassword: 'new-password-456' });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ message: 'Password changed', token: expect.any(String), user });
+    expect((await login(user.email, 'new-password-456')).status).toBe(200);
+    expect((await login(user.email, 'password123')).status).toBe(401);
+    // Stored as a bcrypt hash, never as the text sent.
+    expect((await User.findById(user.id))!.password).toMatch(/^\$2[aby]\$10\$/);
+  });
+
+  it('logs out every older token (other devices), and the new token works', async () => {
+    const { auth, user } = await signUp(app, 'Sam');
+    const otherDevice = `Bearer ${(await login(user.email, 'password123')).body.token}`;
+    const res = await change(auth, { currentPassword: 'password123', newPassword: 'new-password-456' });
+
+    for (const old of [auth, otherDevice]) {
+      const refused = await topics(old);
+      expect(refused.status).toBe(401);
+      expect(refused.body).toEqual({ error: 'Your password was changed. Please log in again.' });
+    }
+    expect((await topics(`Bearer ${res.body.token}`)).status).toBe(200);
+  });
+
+  it('a wrong current password is a 400 (not a 401, which would log the website out), and changes nothing', async () => {
+    const { auth, user } = await signUp(app, 'Sam');
+    const res = await change(auth, { currentPassword: 'not-my-password', newPassword: 'new-password-456' });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'Current password is incorrect' });
+    expect((await login(user.email, 'password123')).status).toBe(200);
+    expect((await topics(auth)).status).toBe(200);
+  });
+
+  it.each([
+    ['no current password', { newPassword: 'new-password-456' }, 'Current password is required'],
+    ['no new password', { currentPassword: 'password123' }, 'New password is required'],
+    ['a new password under 8 characters', { currentPassword: 'password123', newPassword: 'short' }, 'New password must be at least 8 characters'],
+    ['a new password over 72 bytes', { currentPassword: 'password123', newPassword: 'x'.repeat(73) }, 'New password must be 72 characters or fewer'],
+    ['the same password again', { currentPassword: 'password123', newPassword: 'password123' }, 'New password must be different from the current one'],
+    ['an operator instead of text', { currentPassword: { $ne: null }, newPassword: 'new-password-456' }, 'Current password is required'],
+  ])('refuses %s with 400', async (_label, body, message) => {
+    const { auth, user } = await signUp(app, 'Sam');
+    const res = await change(auth, body);
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: message });
+    expect((await login(user.email, 'password123')).status).toBe(200);
+  });
+
+  it('allows 5 tries a minute per account, then 429', async () => {
+    const { auth } = await signUp(app, 'Sam');
+    for (let i = 0; i < 5; i++) {
+      expect((await change(auth, { currentPassword: 'wrong-guess', newPassword: 'new-password-456' })).status).toBe(400);
+    }
+    expect((await change(auth, { currentPassword: 'password123', newPassword: 'new-password-456' })).status).toBe(429);
+  });
+
+  it('needs a login', async () => {
+    expect((await request(app).put('/api/profile/password').send({})).status).toBe(401);
+  });
+});

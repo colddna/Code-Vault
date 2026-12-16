@@ -108,11 +108,6 @@
   background: linear-gradient(135deg, #f6f5f1 0 50%, #121317 50%);
 }
 
-/* Delete account: a red-edged card. */
-.dangerCard {
-  border-color: var(--danger);
-}
-
 /* The sentence and the button on one line, wrapping on a narrow screen. */
 .dangerRow {
   display: flex;
@@ -125,4 +120,108 @@
 .dangerText {
   margin: 0;
   color: var(--muted);
+}
+
+/* Account: the "Edit account" button under the details. */
+.editButton {
+  margin-top: 16px;
+}
+
+/* The Edit account form. */
+.accountForm {
+  display: grid;
+  gap: 14px;
+  max-width: 420px;
+}
+
+.accountForm label,
+.readOnly {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.accountForm input {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  font-weight: 400;
+}
+
+.accountForm input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.readOnly > span:nth-child(2) {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.readOnly .hint,
+.accountForm .hint {
+  font-weight: 400;
+}
+
+.passwordFields {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.passwordFields legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+.passwordFields .hint {
+  margin: -4px 0 0;
+}
+
+.fieldError {
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.formError,
+.success {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.formError {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.success {
+  margin-top: 14px;
+  background: color-mix(in srgb, var(--ok) 10%, var(--surface));
+  color: var(--ok);
+}
+
+.formButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Delete account, at the bottom of the Edit account form: set apart with a red rule. */
+.dangerZone {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--danger);
+}
+
+.dangerTitle {
+  margin: 0 0 10px;
+  color: var(--danger);
+  font-size: 16px;
 }

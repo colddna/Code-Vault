@@ -55,6 +55,10 @@ const userSchema = new mongoose.Schema(
       default: 'user',
     },
     location: { type: locationSchema, default: undefined },
+    // Goes up by one when the password changes. Every login token carries the version it was
+    // made with, and requireAuth refuses an older one: changing the password logs out every
+    // other device, including anyone who copied a token. Missing (older accounts) counts as 0.
+    tokenVersion: { type: Number, default: 0, min: 0 },
     // select: false keeps the image bytes out of every normal user query.
     avatar: { type: avatarSchema, default: undefined, select: false },
   },

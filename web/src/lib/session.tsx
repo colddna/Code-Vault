@@ -16,6 +16,13 @@ type SessionContextValue = {
   logout: () => void;
   /** Deletes the account and everything in it on the server, then logs out. Throws if the server refuses. */
   deleteAccount: () => Promise<void>;
+  /** Changes the account's name. Throws with the API's message if it refuses. */
+  updateName: (name: string) => Promise<void>;
+  /**
+   * Changes the password. The API logs out every other device and sends this one a new token,
+   * which is saved here so this browser stays logged in. Throws with the API's message if it refuses.
+   */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   continueAsGuest: () => void;
 };
 
@@ -62,11 +69,39 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     saveSession({ mode: "out" });
   }, []);
 
+  const updateName = useCallback(async (name: string) => {
+    const current = getSession();
+    if (current.mode !== "user") return;
+    const { user } = await apiFetch<{ user: User }>("/api/profile", { method: "PUT", body: { name }, token: current.token });
+    saveSession({ ...current, user });
+  }, []);
+
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    const current = getSession();
+    if (current.mode !== "user") return;
+    const { token, user } = await apiFetch<AuthResponse>("/api/profile/password", {
+      method: "PUT",
+      body: { currentPassword, newPassword },
+      token: current.token,
+    });
+    saveSession({ mode: "user", token, user });
+  }, []);
+
   const continueAsGuest = useCallback(() => saveSession({ mode: "guest" }), []);
 
   const value = useMemo(
-    () => ({ session, canEdit: session.mode === "user", login, signup, logout, deleteAccount, continueAsGuest }),
-    [session, login, signup, logout, deleteAccount, continueAsGuest],
+    () => ({
+      session,
+      canEdit: session.mode === "user",
+      login,
+      signup,
+      logout,
+      deleteAccount,
+      updateName,
+      changePassword,
+      continueAsGuest,
+    }),
+    [session, login, signup, logout, deleteAccount, updateName, changePassword, continueAsGuest],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

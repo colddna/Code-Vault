@@ -60,13 +60,14 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
   }
 
   // Every token we sign has all of these. One without them wasn't made by login, so it isn't accepted.
-  const { sub, email, role, jti, exp } = payload;
+  const { sub, email, role, jti, exp, ver = 0 } = payload;
   if (
     typeof sub !== 'string' ||
     typeof email !== 'string' ||
     typeof jti !== 'string' ||
     typeof exp !== 'number' ||
-    !ROLES.includes(role)
+    !ROLES.includes(role) ||
+    typeof ver !== 'number'
   ) {
     return fail(unauthorized('Invalid token'));
   }
@@ -75,9 +76,14 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
   // token for an account that was deleted (from another device, say): it must not add data for
   // an account that no longer exists. Both are lookups by index, run together.
   // (A database error here is a real server fault: Express sends it to the error handler as a 500.)
-  const [revoked, account] = await Promise.all([RevokedToken.exists({ jti }), User.exists({ _id: sub })]);
+  const [revoked, account] = await Promise.all([
+    RevokedToken.exists({ jti }),
+    User.findById(sub).select('tokenVersion').lean(),
+  ]);
   if (revoked) return fail(unauthorized('Logged out. Please log in again.'));
   if (!account) return fail(unauthorized('This account no longer exists'));
+  // Made before the password was last changed (tokens from before versions existed count as 0).
+  if (ver !== (account.tokenVersion ?? 0)) return fail(unauthorized('Your password was changed. Please log in again.'));
 
   req.user = { id: sub, email, role, jti, expiresAt: new Date(exp * 1000) };
   next();
