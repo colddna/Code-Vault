@@ -157,7 +157,7 @@ Indexes: `{ userId, topicId, updatedAt: -1 }` for listing, and a weighted text i
 
 ## 3. API reference
 
-Base URL: `https://code-vault-w7-api.onrender.com`. JSON in and out, except profile pictures, which are raw image bytes. **Protected** routes need `Authorization: Bearer <token>`; without a valid token they answer `401`. Full request and response examples, and every error message, are in [`docs/api-design.md`](docs/api-design.md). A Postman collection covering every route, including the failure cases, is in [`postman/`](postman/).
+Base URL: `https://code-vault-w7-api.onrender.com`. JSON in and out, except profile pictures, which are raw image bytes. **Protected** routes need `Authorization: Bearer <token>`; without a valid token they answer `401`. Full request and response examples, and every error message, are in [`docs/api-design.md`](docs/api-design.md). Every route, including its failure cases, was also checked with a Postman collection. It lives in my Postman workspace, not in this repo: the local `postman/` folder is git-ignored because the Postman app can save tokens in it.
 
 ### Health
 
@@ -288,6 +288,13 @@ The OpenWeatherMap key stays in Render's environment. The browser asks the API, 
 ### Rate limits and proxies
 
 Signup and login are limited to 5 a minute per IP address (slows password guessing); weather, uploads and password changes are limited per account. On Render, requests pass through 3 proxies, so Express trusts exactly 3 hops: fewer and every visitor would look like Render's load balancers; more and a visitor could forge their own address. The limits are kept in memory, which is fine for one server but resets on restart; this is listed as a remaining risk.
+
+### Testing at two levels
+
+- **The API:** 318 Vitest + Supertest tests (`npm test`) against their own database, `code-vault-w7-test`. They cover every route and its failure cases: tampered and forged tokens, another user's data, injection objects, oversized bodies, fake images, rate limits, password changes.
+- **The website:** Playwright tests (`npm run test:e2e`) drive a real Chromium through the main flows: sign up, log out, log in (and a wrong password), add / edit / delete an entry (and a required field left empty), search (whole word, partial word, no match), and a guest who can read and search but not change anything. Playwright starts its own API and website on separate ports, against their own database (`code-vault-w7-e2e`), which its start script wipes and fills with the showcase each run. It refuses any other database, so the tests can't touch real accounts.
+
+API tests prove the rules; browser tests prove the website really uses them, which is the part API tests can't see.
 
 ### Errors never leak details
 

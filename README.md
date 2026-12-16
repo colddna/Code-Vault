@@ -32,3 +32,12 @@ GitHub shows `.excalidraw` files as text. To see the drawing, download the file 
 ## Requirements
 
 Node.js 22 or newer (see [`.nvmrc`](https://github.com/colddna/Code-Vault/blob/main/.nvmrc)).
+
+## Tests
+
+| Command (from the repo root) | What it runs |
+|---|---|
+| `npm test` | The API's Vitest + Supertest tests, against the `code-vault-w7-test` database |
+| `npm run test:e2e` | The website's Playwright tests in Chromium. They start their own API (port 4100) and website (port 3100) against the `code-vault-w7-e2e` database, which is wiped each run. The first time, run `npx playwright install chromium` in `web/` |
+
+Both need `api/.env` with `MONGODB_URI` and `JWT_SECRET` (see `api/.env.example`).

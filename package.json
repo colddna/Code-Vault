@@ -17,6 +17,7 @@
     "build:shared": "npm run build -w shared",
     "dev:api": "npm run dev -w api",
     "dev:web": "npm run dev -w web",
-    "test": "npm test -w api"
+    "test": "npm test -w api",
+    "test:e2e": "npm run test:e2e -w web"
   }
 }
