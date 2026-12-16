@@ -19,7 +19,7 @@ This is the Week 7 rebuild of Code Vault, put together one piece at a time: each
 
 - [Architecture](https://github.com/colddna/Code-Vault/blob/main/ARCHITECTURE.md): system diagram, deployment, data model, API reference, and the key decisions with the reasons behind them
 - [Value statement](https://github.com/colddna/Code-Vault/blob/main/docs/value-statement.md)
-- [Week 7 build plan](https://github.com/colddna/Code-Vault/blob/main/docs/build-plan-week7.md) (and the [original Week 6 plan](https://github.com/colddna/Code-Vault/blob/main/docs/build-plan.md))
+- [Week 7 build plan](https://github.com/colddna/Code-Vault/blob/main/docs/build-plan-week7.md) (and the [original Week 6 plan](https://github.com/colddna/Code-Vault/blob/main/docs/build-plan-week6.md))
 - [API design](https://github.com/colddna/Code-Vault/blob/main/docs/api-design.md)
 - [Data model](https://github.com/colddna/Code-Vault/blob/main/docs/data-model.md) and its [diagram](https://github.com/colddna/Code-Vault/blob/main/docs/data-model.excalidraw)
 - [System diagram](https://github.com/colddna/Code-Vault/blob/main/docs/system-diagram.excalidraw)

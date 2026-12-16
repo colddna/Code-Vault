@@ -15,7 +15,7 @@ Code Vault already works: Week 6 built and deployed it. Week 7 rebuilds it in th
 
 ## 2. WHAT CHANGED SINCE THE WEEK 6 PLAN
 
-The Week 6 plan (`build-plan.md`) described the app before it was built. Building it added:
+The [Week 6 plan](build-plan-week6.md) described the app before it was built. Building it added:
 
 | Area | Week 6 plan | What the app needs |
 |---|---|---|

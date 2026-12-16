@@ -1,4 +1,6 @@
-# Capstone Build Plan: Code Vault
+# Capstone Build Plan: Code Vault (Week 6)
+
+> This is the original Week 6 plan, kept unchanged for comparison. The current plan is [build-plan-week7.md](build-plan-week7.md).
 
 ## 1. PATH
 
