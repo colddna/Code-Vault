@@ -1,0 +1,39 @@
+# Deploys the API on Render after every push to main.
+#
+# Render's own auto-deploy never hears about pushes to this repo (its GitHub access covers only
+# the Week 6 repo), so this calls the service's Deploy Hook instead. The hook URL is a secret:
+# it lives in the repo's Actions secrets as RENDER_DEPLOY_HOOK, never in this file.
+# The website needs nothing like this: Vercel deploys on push by itself.
+#
+# Run the API tests before pushing: a push to main is a release.
+
+name: Deploy API to Render
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # also lets you start a deploy by hand from the Actions tab
+
+# Only one deploy at a time; a newer push takes over from one still waiting.
+concurrency:
+  group: deploy-api
+  cancel-in-progress: true
+
+permissions: {} # it only calls Render; it needs no access to the repo itself
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask Render to deploy this commit
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "::error::The RENDER_DEPLOY_HOOK secret is not set (repo Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          # ref= deploys exactly the commit that was pushed. -f fails the job on an error answer;
+          # the URL itself is never printed (GitHub also masks secrets in the log).
+          curl -fsS -X POST "${RENDER_DEPLOY_HOOK}&ref=${GITHUB_SHA}" -o /dev/null -w "Render answered %{http_code} for ${GITHUB_SHA::7}\n"
