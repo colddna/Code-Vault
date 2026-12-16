@@ -142,19 +142,19 @@ The Knowledge Panel (search and topics) stays on the left of every page and neve
 
 Each of these was a real bug or gap in Week 6. Each one returns in the same commit as the feature it belongs to, with its test.
 
-- [ ] A tampered token returns 401, not 500
-- [ ] Tokens are only accepted when signed with HS256; a missing `JWT_SECRET` is a server error (500), not the user's fault
-- [ ] Logged-out tokens are refused
-- [ ] Rate limits trust exactly 3 proxy hops on Render, so they count the real visitor
-- [ ] The `X-Powered-By: Express` header is turned off
-- [ ] Size limits on every field, on JSON bodies (200 KB) and on uploads (512 KB)
-- [ ] The text index sets `language_override`, or saving an entry with `language: "js"` fails
-- [ ] Another user's entry returns 404, never 403
-- [ ] The owner always comes from the token, never from the request body
-- [ ] Uploaded pictures are checked by their first bytes, not their name or claimed type
-- [ ] The weather API key is never sent to the browser or written to a log
-- [ ] The saved theme is applied before the first paint, so the page never flashes
-- [ ] Out-of-date search requests are cancelled, so an old result never replaces a newer one
+- [x] A tampered token returns 401, not 500
+- [x] Tokens are only accepted when signed with HS256; a missing `JWT_SECRET` is a server error (500), not the user's fault
+- [x] Logged-out tokens are refused
+- [x] Rate limits trust exactly 3 proxy hops on Render, so they count the real visitor
+- [x] The `X-Powered-By: Express` header is turned off
+- [x] Size limits on every field, on JSON bodies (200 KB) and on uploads (512 KB)
+- [x] The text index sets `language_override`, or saving an entry with `language: "js"` fails
+- [x] Another user's entry returns 404, never 403
+- [x] The owner always comes from the token, never from the request body
+- [x] Uploaded pictures are checked by their first bytes, not their name or claimed type
+- [x] The weather API key is never sent to the browser or written to a log
+- [x] The saved theme is applied before the first paint, so the page never flashes
+- [x] Out-of-date search requests are cancelled, so an old result never replaces a newer one
 
 ## 8. BUILD ORDER
 
