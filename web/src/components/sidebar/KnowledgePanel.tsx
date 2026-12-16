@@ -58,7 +58,7 @@ export function KnowledgePanel({ open, onClose }: Props) {
         <input
           id="vault-search"
           type="search"
-          placeholder="Search everything…"
+          placeholder="Search every entry…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === "Escape" && setQuery("")}
