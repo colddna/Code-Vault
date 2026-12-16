@@ -16,6 +16,11 @@ describe('health check', () => {
     expect(res.status).toBe(200);
     expect(res.body.name).toBe('Code Vault API');
   });
+
+  it('GET / says which commit is running ("local" when not deployed)', async () => {
+    const res = await request(app).get('/');
+    expect(res.body.version).toBe(process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local');
+  });
 });
 
 describe('errors', () => {

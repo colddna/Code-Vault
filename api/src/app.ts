@@ -42,6 +42,8 @@ export function createApp(config: Pick<Config, 'clientUrls'> & Partial<Pick<Conf
     res.json({
       name: 'Code Vault API',
       status: 'ok',
+      // Which commit is running: Render sets RENDER_GIT_COMMIT on every deploy. "local" otherwise.
+      version: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local',
       website: process.env.SITE_URL ?? config.clientUrls[0],
       try: ['/api/health', '/api/public/topics', '/api/public/entries/search?q=jwt'],
     });

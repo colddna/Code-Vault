@@ -220,6 +220,9 @@
 .apiFooter {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-top: 32px;
 }
 
@@ -313,4 +316,11 @@
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* Which commit the website was built from, next to the API pill. */
+.version {
+  color: var(--muted);
+  font-family: var(--font-code);
+  font-size: 12px;
 }

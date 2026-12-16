@@ -109,6 +109,7 @@ export default function LibraryPage() {
             </>
           )}
         </p>
+        <span className={styles.version}>Website {process.env.NEXT_PUBLIC_COMMIT}</span>
       </div>
     </>
   );

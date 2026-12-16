@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Which commit this build is: Vercel sets VERCEL_GIT_COMMIT_SHA when it builds. Shown on the
+  // Library page, so "did my push go live?" is a glance. Not secret: the repo is public.
+  env: {
+    NEXT_PUBLIC_COMMIT: (process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 7),
+  },
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
