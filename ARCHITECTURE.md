@@ -292,9 +292,18 @@ Signup and login are limited to 5 a minute per IP address (slows password guessi
 ### Testing at two levels
 
 - **The API:** 318 Vitest + Supertest tests (`npm test`) against their own database, `code-vault-w7-test`. They cover every route and its failure cases: tampered and forged tokens, another user's data, injection objects, oversized bodies, fake images, rate limits, password changes.
-- **The website:** Playwright tests (`npm run test:e2e`) drive a real Chromium through the main flows: sign up, log out, log in (and a wrong password), add / edit / delete an entry (and a required field left empty), search (whole word, partial word, no match), and a guest who can read and search but not change anything. Playwright starts its own API and website on separate ports, against their own database (`code-vault-w7-e2e`), which its start script wipes and fills with the showcase each run. It refuses any other database, so the tests can't touch real accounts.
+- **The website:** Playwright tests (`npm run test:e2e`) drive a real Chromium through the main flows: sign up, log out, log in (and a wrong password), add / edit / delete an entry (and a required field left empty), search (whole word, partial word, no match), a guest who can read and search but not change anything, and the accessibility checks below. Playwright starts its own API and website on separate ports, against their own database (`code-vault-w7-e2e`), which its start script wipes and fills with the showcase each run. It refuses any other database, so the tests can't touch real accounts.
 
 API tests prove the rules; browser tests prove the website really uses them, which is the part API tests can't see.
+
+### Accessibility: keyboard and contrast (WCAG 2.2 AA)
+
+Every control is a real `<button>`, `<a>` or form field with a label, so the keyboard and screen readers work without extra code. Form errors sit under their field (`aria-invalid`, `aria-describedby`), and the first one gets the focus. On top of that, an accessibility pass (stretch goal S5) checked the two things a reading of the code can't settle:
+
+- **Contrast**, measured in the browser on every main page, in both themes: all text reaches 4.5:1 (3:1 when large). The pass found and fixed white text on the dark theme's light-blue buttons (2.5:1, now dark text), the browser's default placeholder grey (4.0:1), the green "API connected" text (4.0:1), and the entry counts on a highlighted sidebar topic (3.2:1). Text-box edges and focus rings reach 3:1 against what's around them, including on the always-dark sidebar.
+- **Keyboard:** a "Skip to main content" link is the first Tab stop, so the sidebar's topics can be passed in one key. Every Tab stop shows where the focus is. The code box takes Tab for indenting, and Esc then Tab leaves it. The delete window opens on Cancel and closes with Esc. On phones, the sidebar drawer takes the focus when it opens, keeps Tab inside it (the page behind is `inert`), closes with Esc, and hands the focus back to the button that opened it. Topics can be reordered with the keyboard (Space, arrow keys, Space).
+
+`web/e2e/accessibility.spec.ts` keeps all of this checked: it measures the contrast of every visible piece of text and Tabs through the pages, so a later colour change or a mouse-only control fails the tests.
 
 ### Errors never leak details
 

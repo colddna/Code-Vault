@@ -29,7 +29,16 @@ async function api<T>(path: string, init: { method?: string; body?: unknown; tok
  * website already logged in, the same way the login form leaves it.
  */
 export async function signUpAndOpen(page: Page, account: Account = newAccount()) {
-  const auth = await api<AuthResponse>("/api/auth/signup", { method: "POST", body: account });
+  return openAs(page, await signUp(account));
+}
+
+/** Makes an account through the API. Signup allows 5 a minute, so a file with many tests shares one. */
+export function signUp(account: Account = newAccount()) {
+  return api<AuthResponse>("/api/auth/signup", { method: "POST", body: account });
+}
+
+/** Opens the website logged in as an account that already exists. */
+export async function openAs(page: Page, auth: AuthResponse) {
   // Init scripts run on every page load: only log in on the first, so a later logout sticks.
   await page.addInitScript((session) => {
     if (sessionStorage.getItem("e2e-logged-in")) return;
@@ -37,7 +46,7 @@ export async function signUpAndOpen(page: Page, account: Account = newAccount())
     localStorage.setItem("codevault.session", JSON.stringify(session));
   }, { mode: "user", token: auth.token, user: auth.user });
   await page.goto("/");
-  await expect(page.getByRole("link", { name: account.name, exact: true })).toHaveAttribute("href", "/settings");
+  await expect(page.getByRole("link", { name: auth.user.name, exact: true })).toHaveAttribute("href", "/settings");
   return auth;
 }
 

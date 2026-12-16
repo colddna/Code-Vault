@@ -5,7 +5,7 @@
   overflow: hidden;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 700;
   line-height: 1;
   vertical-align: middle;

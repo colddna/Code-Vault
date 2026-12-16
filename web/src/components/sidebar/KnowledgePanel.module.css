@@ -10,6 +10,17 @@
   border-right: 1px solid rgb(255 255 255 / 0.06);
 }
 
+/* The panel is dark in both themes, and the light theme's blue is too dark to see on it
+   (2.7:1), so the focus marks in here use the panel's own light blue (over 3:1). */
+.panel :focus-visible {
+  outline-color: #9db8ff;
+}
+
+.panel input:focus-visible {
+  border-color: #9db8ff;
+  box-shadow: 0 0 0 1px #9db8ff;
+}
+
 .logo {
   display: flex;
   align-items: center;
@@ -42,7 +53,7 @@
   width: 100%;
   padding: 9px 12px;
   border-radius: 8px;
-  border: 1px solid rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.32);
   background: rgb(255 255 255 / 0.06);
   color: var(--panel-text);
 }
@@ -158,7 +169,7 @@
   padding: 1px 7px;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.08);
-  color: var(--panel-muted);
+  color: #c9c6be; /* lighter than --panel-muted: the badge sits on a lighter patch, and the row lightens when hovered or open */
   font-size: 12px;
   font-weight: 600;
   text-align: center;
@@ -245,7 +256,7 @@
 .addTopicForm input {
   padding: 7px 10px;
   border-radius: 6px;
-  border: 1px solid rgb(255 255 255 / 0.15);
+  border: 1px solid rgb(255 255 255 / 0.32);
   background: var(--panel-bg);
   color: var(--panel-text);
 }

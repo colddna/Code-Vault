@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { LIMITS } from "@code-vault/shared";
 import { SearchResults } from "./SearchResults";
 import { SortableTopics } from "./SortableTopics";
@@ -39,14 +39,26 @@ export function KnowledgePanel({ open, onClose }: Props) {
     if ((e.target as HTMLElement).closest("a")) onClose();
   };
 
+  // Phones: opening the drawer moves the keyboard focus into it, and Esc closes it.
+  // Esc in a text box or while moving a topic does that job's own thing instead.
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (open) closeButton.current?.focus();
+  }, [open]);
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || !open) return;
+    if ((e.target as HTMLElement).closest("input, textarea, [aria-roledescription='sortable']")) return;
+    onClose();
+  };
+
   return (
-    <aside className={styles.panel} data-open={open} onClick={handleClick} aria-label="Knowledge Panel">
+    <aside className={styles.panel} data-open={open} onClick={handleClick} onKeyDown={handleKeyDown} aria-label="Knowledge Panel">
       <div className={styles.top}>
         <Link href="/" className={styles.logo}>
           <span className={styles.logoMark}>{"</>"}</span> CODE VAULT
         </Link>
         {/* Small screens only, where the panel slides over the page. */}
-        <button type="button" className={styles.close} onClick={onClose} aria-label="Close topics and search">
+        <button ref={closeButton} type="button" className={styles.close} onClick={onClose} aria-label="Close topics and search">
           ✕
         </button>
       </div>

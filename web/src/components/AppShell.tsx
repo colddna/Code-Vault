@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
@@ -29,6 +29,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const panelOpen = panelOpenFor === sessionKey;
   const setPanelOpen = (open: boolean) => setPanelOpenFor(open ? sessionKey : null);
 
+  // When the drawer closes, the keyboard focus goes back to the button that opened it,
+  // unless it has already moved somewhere else on the page.
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !panelOpen) {
+      const focused = document.activeElement;
+      if (!focused || focused === document.body || focused.closest("aside")) menuButton.current?.focus();
+    }
+    wasOpen.current = panelOpen;
+  }, [panelOpen]);
+
   useEffect(() => {
     if (session.mode === "out" && !onAuthPage) router.replace("/login");
     if (session.mode === "user" && onAuthPage) router.replace("/");
@@ -47,14 +59,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className={styles.shell} data-panel-open={panelOpen}>
+      {/* The first thing Tab reaches: jumps past the sidebar's search and topics. */}
+      <a href="#main" className="skip-link">
+        Skip to main content
+      </a>
       <KnowledgePanel open={panelOpen} onClose={() => setPanelOpen(false)} />
       {panelOpen && <div className={styles.backdrop} onClick={() => setPanelOpen(false)} aria-hidden="true" />}
 
-      <div className={styles.content}>
+      {/* While the phone drawer is open, the page behind it can't be reached with Tab. */}
+      <div className={styles.content} inert={panelOpen}>
         {/* Small screens only: opens the sidebar. */}
         <div className={styles.mobileBar}>
-          <button className="btn btn-small" onClick={() => setPanelOpen(true)} aria-label="Open topics and search">
-            ☰ Topics &amp; search
+          <button ref={menuButton} className="btn btn-small" onClick={() => setPanelOpen(true)} aria-expanded={panelOpen}>
+            <span aria-hidden="true">☰</span> Topics &amp; search
           </button>
           <Link href="/" className={styles.mobileLogo}>
             Code Vault
@@ -70,7 +87,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        <main className={styles.main}>{children}</main>
+        <main id="main" tabIndex={-1} className={styles.main}>
+          {children}
+        </main>
       </div>
     </div>
   );
