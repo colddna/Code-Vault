@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { LIMITS, loginSchema, signupSchema } from "@code-vault/shared";
 import { useSession } from "@/lib/session";
 import { clearNotice, peekNotice } from "@/lib/sessionStore";
+import { fieldErrors, focusFirstError, type FieldErrors } from "@/lib/fieldErrors";
 import styles from "./AuthForm.module.css";
 
 /**
@@ -20,23 +21,45 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // A problem with one field shows under that field; the server's answer (like a wrong
+  // password) shows above the button. Both clear as soon as the person edits the form.
+  const [fieldErrs, setFieldErrs] = useState<FieldErrors>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const edit = (field: "name" | "email" | "password", setValue: (value: string) => void) =>
+    (e: { target: { value: string } }) => {
+      setValue(e.target.value);
+      setError("");
+      setFieldErrs((errs) => (errs[field] ? { ...errs, [field]: undefined } : errs));
+    };
+
+  // The error under a field, plus the attributes that tie it to the input for screen readers.
+  const errorFor = (field: string) => ({
+    input: { name: field, "aria-invalid": !!fieldErrs[field], "aria-describedby": fieldErrs[field] ? `${field}-error` : undefined },
+    message: fieldErrs[field] && (
+      <span id={`${field}-error`} className={styles.fieldError}>
+        {fieldErrs[field]}
+      </span>
+    ),
+  });
   // A one-time message left before we were sent here, like "Your session expired". Shown once.
   // AppShell only shows this form in the browser (never on the server), so sessionStorage exists.
   const [notice] = useState(peekNotice);
   useEffect(clearNotice, []);
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
-    const checked = isSignup
-      ? signupSchema.safeParse({ name, email, password })
-      : loginSchema.safeParse({ email, password });
+    const values = isSignup ? { name, email, password } : { email, password };
+    const checked = isSignup ? signupSchema.safeParse(values) : loginSchema.safeParse(values);
     if (!checked.success) {
-      setError(checked.error.issues[0]?.message ?? "Please check the form");
+      const errs = fieldErrors(checked.error, values, { name: "Name", email: "Email", password: "Password" });
+      setFieldErrs(errs);
+      focusFirstError(e.currentTarget, errs);
       return;
     }
+    setFieldErrs({});
     setBusy(true);
     try {
       if (isSignup) await signup(name.trim(), email.trim(), password);
@@ -77,32 +100,38 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           <label>
             Name
             <input
+              {...errorFor("name").input}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={edit("name", setName)}
               autoComplete="name"
               maxLength={LIMITS.user.nameMax}
             />
+            {errorFor("name").message}
           </label>
         )}
         <label>
           Email
           <input
+            {...errorFor("email").input}
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={edit("email", setEmail)}
             autoComplete="email"
             maxLength={LIMITS.user.emailMax}
           />
+          {errorFor("email").message}
         </label>
         <label>
           Password
           <input
+            {...errorFor("password").input}
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={edit("password", setPassword)}
             autoComplete={isSignup ? "new-password" : "current-password"}
           />
-          {isSignup && (
+          {errorFor("password").message}
+          {isSignup && !fieldErrs.password && (
             <span className={styles.hint}>
               {LIMITS.user.passwordMin} to {LIMITS.user.passwordMaxBytes} characters
             </span>

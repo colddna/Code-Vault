@@ -357,3 +357,33 @@
     visibility: visible;
   }
 }
+
+/* The logo row, with the drawer's close button on small screens. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.close {
+  display: none;
+  margin-right: 12px;
+  padding: 6px 10px;
+  border: 1px solid rgb(255 255 255 / 0.15);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--panel-text);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--panel-hover);
+}
+
+@media (max-width: 860px) {
+  .close {
+    display: block;
+  }
+}

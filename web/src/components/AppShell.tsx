@@ -21,7 +21,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const onAuthPage = AUTH_PAGES.includes(pathname);
-  const [panelOpen, setPanelOpen] = useState(false);
+  // The phone drawer is open only for the session that opened it. This frame stays mounted
+  // across logout and login, so a plain true/false would leave the drawer covering the page
+  // for whoever logs in next (on phones, Log out is inside the drawer, so it's always open then).
+  const sessionKey = session.mode === "user" ? `user:${session.user.id}:${session.token}` : session.mode;
+  const [panelOpenFor, setPanelOpenFor] = useState<string | null>(null);
+  const panelOpen = panelOpenFor === sessionKey;
+  const setPanelOpen = (open: boolean) => setPanelOpenFor(open ? sessionKey : null);
 
   useEffect(() => {
     if (session.mode === "out" && !onAuthPage) router.replace("/login");
@@ -41,7 +47,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className={styles.shell} data-panel-open={panelOpen}>
-      <KnowledgePanel open={panelOpen} onNavigate={() => setPanelOpen(false)} />
+      <KnowledgePanel open={panelOpen} onClose={() => setPanelOpen(false)} />
       {panelOpen && <div className={styles.backdrop} onClick={() => setPanelOpen(false)} aria-hidden="true" />}
 
       <div className={styles.content}>

@@ -50,6 +50,12 @@
   padding: 24px;
 }
 
+@media (max-height: 820px) {
+  .authPage {
+    padding: 16px;
+  }
+}
+
 /* Phones and small tablets: the panel slides in from the left. It stays mounted while
    hidden, so search and open topics are kept. */
 @media (max-width: 860px) {

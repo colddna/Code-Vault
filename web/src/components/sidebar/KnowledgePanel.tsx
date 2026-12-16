@@ -15,8 +15,8 @@ import styles from "./KnowledgePanel.module.css";
 type Props = {
   /** Small screens only: whether the slide-in panel is showing. */
   open: boolean;
-  /** Called when a link inside the panel is clicked (closes it on small screens). */
-  onNavigate: () => void;
+  /** Closes the panel on small screens: from its close button, or when a link inside it is clicked. */
+  onClose: () => void;
 };
 
 /**
@@ -24,7 +24,7 @@ type Props = {
  * its entries, then weather and your name. Never unmounts, so the search text and open
  * topics survive page changes.
  */
-export function KnowledgePanel({ open, onNavigate }: Props) {
+export function KnowledgePanel({ open, onClose }: Props) {
   const { session, logout } = useSession();
   const canEdit = session.mode === "user";
   const topics = useTopics();
@@ -36,14 +36,20 @@ export function KnowledgePanel({ open, onNavigate }: Props) {
 
   // Any link click inside the panel means we're going somewhere: close the drawer on phones.
   const handleClick = (e: MouseEvent) => {
-    if ((e.target as HTMLElement).closest("a")) onNavigate();
+    if ((e.target as HTMLElement).closest("a")) onClose();
   };
 
   return (
     <aside className={styles.panel} data-open={open} onClick={handleClick} aria-label="Knowledge Panel">
-      <Link href="/" className={styles.logo}>
-        <span className={styles.logoMark}>{"</>"}</span> CODE VAULT
-      </Link>
+      <div className={styles.top}>
+        <Link href="/" className={styles.logo}>
+          <span className={styles.logoMark}>{"</>"}</span> CODE VAULT
+        </Link>
+        {/* Small screens only, where the panel slides over the page. */}
+        <button type="button" className={styles.close} onClick={onClose} aria-label="Close topics and search">
+          ✕
+        </button>
+      </div>
 
       <div className={styles.searchBox}>
         <label htmlFor="vault-search" className="visually-hidden">

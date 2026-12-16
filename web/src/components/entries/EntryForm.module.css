@@ -49,6 +49,16 @@
   white-space: pre;
 }
 
+.form [aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.fieldError {
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 500;
+}
+
 .hint {
   margin-top: -4px;
   color: var(--muted);

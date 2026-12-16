@@ -98,8 +98,9 @@ export function TopicHeader({ topic, canEdit }: { topic: Topic; canEdit: boolean
   return (
     <header className={styles.header}>
       <div>
+        {/* The pages above this one, as on an entry's page (Library / its topic). */}
         <p className={styles.eyebrow}>
-          <Link href="/">Library</Link> / Topic
+          <Link href="/">Library</Link>
         </p>
         <h1 className={styles.title}>{topic.name}</h1>
         {topic.description && <p className={styles.lead}>{topic.description}</p>}

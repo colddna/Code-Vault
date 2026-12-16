@@ -60,6 +60,16 @@
   font-weight: 400;
 }
 
+.form input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.fieldError {
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 500;
+}
+
 .hint {
   color: var(--muted);
   font-size: 12px;
@@ -110,4 +120,17 @@
   margin: 4px 0 0;
   font-size: 14px;
   text-align: center;
+}
+
+/* Short windows (a laptop with the browser's bars showing): a tighter card, so the whole
+   signup form fits without scrolling. */
+@media (max-height: 820px) {
+  .card {
+    gap: 12px;
+    padding: 24px 28px;
+  }
+
+  .form {
+    gap: 12px;
+  }
 }
