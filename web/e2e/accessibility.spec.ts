@@ -3,7 +3,7 @@ import { findContrastProblems } from "./a11y";
 import type { AuthResponse, Entry } from "@code-vault/shared";
 import { addEntry, openAs, searchBox, signUp } from "./helpers";
 
-// Stretch goal S5: keyboard use and colour contrast (WCAG 2.2 AA).
+// Keyboard use and colour contrast (WCAG 2.2 AA).
 
 // One account for the whole file: signup allows 5 a minute.
 let auth: AuthResponse;
