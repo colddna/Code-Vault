@@ -19,6 +19,7 @@ export const LIMITS = {
     notesMax: 5_000,
     tagsMax: 10,
     tagMax: 30,
+    dateMin: '1970-01-01', // an entry's date: no earlier than this, and no later than tomorrow
   },
   searchMax: 100,
   cityMax: 100,

@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Entry as EntryJson, EntryCard, Topic as TopicJson } from '@code-vault/shared';
+import { latestEntryDate, type Entry as EntryJson, type EntryCard, type Topic as TopicJson } from '@code-vault/shared';
 import { createApp } from '../src/app.js';
 import { Entry } from '../src/models/index.js';
 import { clearTestDb, connectTestDb, disconnectTestDb } from './testDb.js';
@@ -80,6 +80,27 @@ describe('POST /api/entries', () => {
     vi.unstubAllEnvs();
   });
 
+  // Past dates are allowed on purpose: notes from earlier in the course can be backdated.
+  it.each([
+    ['the earliest allowed day', '1970-01-01'],
+    ['a past date', '2024-03-15'],
+    ['today', today().toISOString().slice(0, 10)],
+    // The furthest-ahead time zone (UTC+14) is already on this day while UTC is still on today.
+    ['today in the furthest-ahead time zone', todayIn('Pacific/Kiritimati').toISOString().slice(0, 10)],
+    ['the latest allowed day (tomorrow by UTC)', latestEntryDate()],
+  ])('accepts %s', async (_label, date) => {
+    const { auth, expo } = await userWithTopic();
+    const res = await create(auth, { ...valid(expo._id), date });
+    expect(res.status).toBe(201);
+    expect(res.body.date).toBe(date);
+  });
+
+  it('the latest allowed day is tomorrow by UTC, at any time of day', () => {
+    expect(latestEntryDate(new Date('2026-12-16T00:00:00Z'))).toBe('2026-12-17');
+    expect(latestEntryDate(new Date('2026-12-16T23:59:59Z'))).toBe('2026-12-17');
+    expect(latestEntryDate(new Date('2026-12-31T12:00:00Z'))).toBe('2027-01-01');
+  });
+
   it('accepts tags as a list', async () => {
     const { auth, expo } = await userWithTopic();
     const res = await create(auth, { ...valid(expo._id), tags: ['Auth', ' jwt '] });
@@ -114,6 +135,10 @@ describe('POST /api/entries', () => {
     ['a tag over 30 characters', (t: string) => ({ ...valid(t), tags: ['x'.repeat(31)] }), 'Each tag must be 30 characters or fewer'],
     ['a date that is not a date', (t: string) => ({ ...valid(t), date: 'yesterday' }), 'date must be a valid date'],
     ['a day that does not exist', (t: string) => ({ ...valid(t), date: '2026-02-30' }), 'date must be a valid date'],
+    ['the day after the latest allowed one', (t: string) => ({ ...valid(t), date: new Date(Date.parse(latestEntryDate()) + 86_400_000).toISOString().slice(0, 10) }), 'Date cannot be in the future'],
+    ['a date years ahead', (t: string) => ({ ...valid(t), date: '9999-12-31' }), 'Date cannot be in the future'],
+    ['the day before 1970', (t: string) => ({ ...valid(t), date: '1969-12-31' }), 'Date must be in 1970 or later'],
+    ['year 1', (t: string) => ({ ...valid(t), date: '0001-01-01' }), 'Date must be in 1970 or later'],
   ])('refuses %s with 400', async (_label, makeBody, message) => {
     const { auth, expo } = await userWithTopic();
     const res = await create(auth, makeBody(expo._id));
@@ -202,6 +227,8 @@ describe('PUT /api/entries/:id', () => {
     ['empty code', { code: '' }, 'Code cannot be empty'],
     ['a topic that does not exist', { topicId: MISSING_ID }, 'That topic does not exist'],
     ['a bad date', { date: '2026-13-01' }, 'date must be a valid date'],
+    ['a future date', { date: '9999-12-31' }, 'Date cannot be in the future'],
+    ['a date before 1970', { date: '1900-01-01' }, 'Date must be in 1970 or later'],
     ['an empty body', {}, 'Send at least one field to change'],
     ['only a misspelled field', { titel: 'x' }, 'Send at least one field to change'],
     ['only operators and fields it can’t set', { $set: { userId: MISSING_ID }, $unset: { code: 1 }, userId: MISSING_ID }, 'Send at least one field to change'],

@@ -132,7 +132,7 @@ Index `{ userId, name }`, unique with a case-insensitive collation: one user can
 | `prompt` | String | 5,000 characters max |
 | `notes` | String | 5,000 characters max |
 | `tags` | [String] | At most 10, each 30 characters max, stored lowercase without repeats |
-| `date` | Date | Required, defaults to today, editable |
+| `date` | Date | Required, defaults to today, editable; 1970 up to today (past dates allowed, future refused) |
 | `topicId` | ObjectId → Topic | Must be one of the owner's own topics |
 | `userId` | ObjectId → User | The owner, from the token |
 | `createdAt` / `updatedAt` | Date | Automatic |
@@ -236,7 +236,7 @@ There are no guest routes that change anything.
 
 ### A separate Express API, not Next.js API routes
 
-The website and the API are two programs on two hosts. All the rules (who owns what, validation, rate limits, the weather key) live in one place, the API, which can be tested on its own with Vitest and Supertest (318 tests) and called directly from Postman. The website only draws what the API answers, so it can't accidentally skip a check. The cost is CORS and two deploys; CORS is locked to the website's one origin, and the GitHub Action makes both deploys happen on the same push.
+The website and the API are two programs on two hosts. All the rules (who owns what, validation, rate limits, the weather key) live in one place, the API, which can be tested on its own with Vitest and Supertest (330 tests) and called directly from Postman. The website only draws what the API answers, so it can't accidentally skip a check. The cost is CORS and two deploys; CORS is locked to the website's one origin, and the GitHub Action makes both deploys happen on the same push.
 
 ### Next.js App Router with TanStack Query
 
@@ -291,7 +291,7 @@ Signup and login are limited to 5 a minute per IP address (slows password guessi
 
 ### Testing at two levels
 
-- **The API:** 318 Vitest + Supertest tests (`npm test`) against their own database, `code-vault-w7-test`. They cover every route and its failure cases: tampered and forged tokens, another user's data, injection objects, oversized bodies, fake images, rate limits, password changes.
+- **The API:** 330 Vitest + Supertest tests (`npm test`) against their own database, `code-vault-w7-test`. They cover every route and its failure cases: tampered and forged tokens, another user's data, injection objects, oversized bodies, fake images, rate limits, password changes.
 - **The website:** Playwright tests (`npm run test:e2e`) drive a real Chromium through the main flows: sign up, log out, log in (and a wrong password), add / edit / delete an entry (and a required field left empty), search (whole word, partial word, no match), a guest who can read and search but not change anything, and the accessibility checks below. Playwright starts its own API and website on separate ports, against their own database (`code-vault-w7-e2e`), which its start script wipes and fills with the showcase each run. It refuses any other database, so the tests can't touch real accounts.
 
 API tests prove the rules; browser tests prove the website really uses them, which is the part API tests can't see.

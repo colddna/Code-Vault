@@ -27,8 +27,24 @@ const tags = z
       .max(entry.tagsMax, `An entry can have at most ${entry.tagsMax} tags`)
   );
 
-/** The calendar date, YYYY-MM-DD (what <input type="date"> gives). */
-const date = z.iso.date('date must be a valid date');
+/**
+ * The latest date an entry can have: tomorrow by UTC's calendar. Every time zone's "today" is
+ * at most UTC's tomorrow (the furthest ahead is UTC+14), so this refuses real future dates
+ * without refusing anyone's today. Worked out on every check, so it moves on by itself.
+ */
+export function latestEntryDate(now = new Date()): string {
+  return new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/**
+ * The calendar date, YYYY-MM-DD (what <input type="date"> gives). Past dates are allowed on
+ * purpose (notes saved from earlier in the course); future and impossible years are not.
+ * Both are YYYY-MM-DD, so comparing them as text compares them as dates.
+ */
+const date = z.iso
+  .date('date must be a valid date')
+  .refine((d) => d >= entry.dateMin, `Date must be in ${entry.dateMin.slice(0, 4)} or later`)
+  .refine((d) => d <= latestEntryDate(), 'Date cannot be in the future');
 
 // The rules shared by POST and PUT. Title and code are written out in each, because their
 // "missing" and "empty" messages differ ("Title is required" / "Title cannot be empty").

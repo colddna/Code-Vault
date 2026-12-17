@@ -158,7 +158,15 @@ export function EntryForm({ initial, submitLabel, cancelHref, onSubmit, saving, 
         </label>
         <label>
           Date
-          <input type="date" {...field("date")} value={values.date} onChange={set("date")} />
+          {/* The calendar greys out days the API would refuse: before 1970, or after today. */}
+          <input
+            type="date"
+            {...field("date")}
+            value={values.date}
+            onChange={set("date")}
+            min={LIMITS.entry.dateMin}
+            max={today()}
+          />
           {errorUnder("date")}
         </label>
       </div>

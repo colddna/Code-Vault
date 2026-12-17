@@ -345,7 +345,7 @@ Login: Yes
 | `prompt` | 5,000 characters max |
 | `notes` | 5,000 characters max |
 | `tags` | A list or a comma-separated string; at most 10, each 30 characters max; stored lowercase without repeats |
-| `date` | `YYYY-MM-DD`, from the form's calendar; defaults to today |
+| `date` | `YYYY-MM-DD`, from the form's calendar; defaults to today. From 1970-01-01 up to tomorrow by UTC (every time zone's today); past dates are allowed for backdating notes |
 
 **Response 201:** the new Entry, with its topic's name filled in.
 
