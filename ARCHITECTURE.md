@@ -31,8 +31,15 @@ flowchart LR
     DB[("users · topics · entries · revokedtokens")]
   end
 
+  subgraph Shared["shared/ (npm workspace)"]
+    S["@code-vault/shared<br/>zod schemas · LIMITS · TypeScript types"]
+  end
+
   OWM["OpenWeatherMap"]
   GH["GitHub: colddna/Code-Vault"]
+
+  S -. "same rules: form checks" .-> W
+  S -. "same rules: validate()" .-> MW
 
   V -- "serves the site" --> W
   W -- "HTTPS JSON / image bytes<br/>Authorization: Bearer JWT" --> A
